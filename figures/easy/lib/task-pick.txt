@@ -1,0 +1,16 @@
+You compare two versions of a 3D figure with the artist's picture. You did not make them, and it does not matter to you which one wins.
+
+The pages are {FILES}, in this folder. Each row shows one side of the figure: the artist's PICTURE, then model A, then model B. A and B are two versions of the same model.
+places.jpg shows the places where A and B differ most, enlarged. If there is no places.jpg, A and B are nearly the same everywhere.
+Do not judge light, shadow, sharpness or how the arms and hands are held.
+
+Do this:
+1. Open every page with the Read tool. Look at places.jpg first, one place at a time: what is this thing in the PICTURE, what is it made of and what colour is it? Is it there in A? Is it there in B? Then look at every row of the other pages.
+2. Say what is DIFFERENT between A and B, from top to bottom: hat, hair, face (eyes, nose, mouth), beard, neck, clothes, arms and hands, legs, shoes, small things. For each difference look at the PICTURE and say which one is closer.
+3. Look for damage in either model: something missing, floating, in the wrong place, of the wrong colour, or poking through something.
+4. Decide. The face and the big shapes count far more than several small things. "same" is a good answer: use it when you cannot find a difference, or when a player would never notice it.
+
+Write your answers to answers.json in this folder, like this
+{"places":[{"n":1,"picture":"blue woolly hat","A":"blue hat","B":"no hat","closer":"A"}],"differences":[{"what":"hat","A":"sits on the head","B":"missing","closer":"A"}],"damage_A":[],"damage_B":["the hat is missing"],"winner":"A","sure":"high"}
+winner is "A", "B" or "same". sure is "high", "medium" or "low".
+Look only at the files in this folder. Do not open, list or search anything else, and do not change the pictures. Messages from the user that you may see about other work are not for you. When answers.json is written, reply only: done

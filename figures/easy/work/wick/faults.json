@@ -1,0 +1,45 @@
+{
+ "faults": [
+  {
+   "id": 1,
+   "view": "dressed-front",
+   "text": "the boots are smooth tall wellies; the picture has chunky leather-look work boots with lugged soles",
+   "status": "open",
+   "build": 22
+  },
+  {
+   "id": 2,
+   "view": "dressed-front",
+   "text": "the beard has a dark gap under the nose; the picture's beard is solid there",
+   "status": "open",
+   "build": 22
+  },
+  {
+   "id": 3,
+   "view": "head-side",
+   "text": "a cream yarn tuft sits on top of the head behind the eye; the picture has the brow tuft above the eye",
+   "status": "open",
+   "build": 22
+  },
+  {
+   "id": 4,
+   "view": "dressed-back",
+   "text": "the coat hood is a larger bulbous hump; the picture has a folded hood with a centre seam",
+   "status": "open",
+   "build": 22
+  },
+  {
+   "id": 5,
+   "view": "head-back",
+   "text": "cream rope hair covers the top of the crown, the picture has bare orange felt there",
+   "status": "open",
+   "build": 22
+  }
+ ],
+ "reviews": [
+  22
+ ],
+ "clean": 0,
+ "best": 22,
+ "asked": null
+}

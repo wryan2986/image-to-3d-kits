@@ -1,0 +1,7 @@
+#!/bin/zsh
+# ./kit <command> <figure> ...   see INSTRUCTIONS.md
+here="${0:A:h}"
+mkdir -p "$here/work/logs"; log="$here/work/logs/${1:-none}-${2:t:r}-$$.txt"
+blender -b --factory-startup --python "$here/lib/tool.py" -- "$@" > "$log" 2> "$log.err"; cat "$log.err" >> "$log"; rm -f "$log.err"
+grep -A6 '^>>' "$log" | grep -E '^>>|^   ' | sed 's/^>> //'
+grep -q '^>>' "$log" || { echo "STOP: Blender did not start. Last lines:"; tail -5 "$log"; }

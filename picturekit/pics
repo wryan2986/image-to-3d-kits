@@ -1,0 +1,275 @@
+#!/usr/bin/env python3
+"""./pics COMMAND SUBJECT ...   from one concept picture to a full, checked set of pictures. See README.md"""
+import sys,os,json,subprocess,shutil,re,glob
+from concurrent.futures import ThreadPoolExecutor
+HERE=os.path.dirname(os.path.abspath(__file__))
+class Stop(Exception): pass
+say=print
+def D(n): return f'{HERE}/subjects/{n}'
+def load(n):
+    p=D(n)+'/plan.json'
+    if not os.path.exists(p): raise Stop(f'There is no subject "{n}". Start with ./pics new {n}')
+    try: return json.load(open(p))
+    except ValueError as e: raise Stop(f'plan.json is not valid JSON: {e}')
+def state(n):
+    p=D(n)+'/state.json';return json.load(open(p)) if os.path.exists(p) else {}
+def put(n,s): json.dump(s,open(D(n)+'/state.json','w'),indent=1)
+def file(n,k): return f'{D(n)}/pictures/{k}.png'
+def magick(*a): subprocess.run(['magick',*map(str,a)],check=True)
+FLAT='No perspective, like a technical drawing. Soft even light with no strong shadows, plain light grey background, wide gaps between the views, nothing cut off, no text.'
+SAME='side by side at exactly the same size and height'
+SIDE='exact left side (a true profile, perfectly upright, only one eye visible)'
+def items(P):
+    """every picture this subject needs: name, wave, views, prompt, what to attach, what must not be there"""
+    w=P['who'];o=[dict(k='concept',wave=1,views=[],prompt=P['description'].strip()+' Whole figure in the picture. Soft even studio light, plain light grey background, sharp focus, no text, no other objects.',attach=[],absent=[],what='the whole figure')]
+    if P['kind']=='character':
+        L=[q['thing'] for q in P['pieces']];hair=P.get('hair')
+        o.append(dict(k='body',wave=2,views=['front','left side','back'],attach=['concept'],absent=L+([hair] if hair else []),what='the bare body',prompt=f'The exact same {w} as in the attached picture, before getting dressed: only {P["bare"]}. Without: {", ".join(L+([hair] if hair else []))}. Three full-body views {SAME}: front with both arms straight out to the sides, left side with the arms left off so that the whole outline of the body can be seen, back with both arms straight out to the sides. {FLAT}'))
+        for q in P['pieces']:
+            v=q.get('views',['front','back']);o.append(dict(k=q['file'],round=q.get('round'),wave=2,views=v,attach=['concept'],absent=['a body, a head or hands'],what=q['thing'],prompt=f'Only the {q["thing"]}{", "+q["how"] if q.get("how") else ""}, of the {w} in the attached picture, nothing else: nobody wears it, no body, no hands. {["One view","Two views","Three views"][len(v)-1]} {SAME+": " if len(v)>1 else ": "}{" and ".join(v)}. It keeps its shape as if it were being worn. Same materials and colours as in the attached picture. {FLAT}'))
+        o.append(dict(k='head',wave=3,views=['front','left side','back'],attach=['concept','body'],absent=P.get('not_on_head',[]),what='the head',prompt=f'The head of the exact same {w} as in the attached pictures'+(f', with {hair}' if hair else '')+(f', without {" and ".join(P["not_on_head"])}' if P.get('not_on_head') else '')+f'. The second attached picture shows the true shape of the bare head: keep exactly that shape and that face. Three views {SAME}: front, {SIDE}, exact back. Mouth closed. No body. Close enough to see the material. {FLAT}'))
+        o.append(dict(k='dressed',wave=3,views=['front','left side','back'],attach=['concept']+[q['file'] for q in P['pieces'] if q.get('big')][:2],absent=P.get('not_worn',[]),what='the dressed figure',prompt=f'The exact same {w} as in the first attached picture: same materials, colours, proportions and clothes. The other attached pictures show single pieces of the clothes: copy them exactly. Character turnaround, three full-body views {SAME}: front, left side, back. Standing straight, arms held a little away from the body, legs slightly apart, empty hands. {FLAT}'))
+        if hair: o.append(dict(k='hair',wave=4,views=['front','left side','back'],attach=['head'],absent=['a face, eyes or a nose'],what=hair,prompt=f'Only the {hair} of the head in the attached picture, nothing else: no head, no face, no eyes, no nose. It floats in the same place as if it were still on an invisible head. Three views {SAME}: front, exact left side, exact back. Same colour and shape as in the attached picture. {FLAT}'))
+    else:
+        v=P.get('views',['front','right side','back','left side']);o.append(dict(k='sides',wave=2,views=v,attach=['concept'],absent=[],what='the whole thing',prompt=f'The exact same {w} as in the attached picture. {len(v)} views {SAME}: {", ".join(v)}. {FLAT}'))
+    for q in o:
+        c=[c for c in P.get('counts',[]) if q['k'] in c['in']];q['counts']=c
+        if c and q['k']!='concept': q['prompt']=q['prompt'].replace(FLAT,'')+'Exactly '+', '.join(f'{c_["n"]} {c_["thing"]}' for c_ in c)+'. '+FLAT
+        if q['k'] in P.get('prompts',{}): q['prompt']=P['prompts'][q['k']]
+    return o
+def item(P,k):
+    q=next((q for q in items(P) if q['k']==k),None)
+    if not q: raise Stop(f'There is no picture "{k}" in the plan. There are: '+', '.join(q['k'] for q in items(P)))
+    return q
+# ---- what the kit sees by itself
+def pixels(p,w=480):
+    g=subprocess.run(['magick','identify','-format','%w %h',p],capture_output=True,text=True).stdout.split();W,H=int(g[0]),int(g[1]);h=max(1,round(w*H/W));b=subprocess.run(['magick',p,'-background','white','-alpha','remove','-resize',f'{w}x{h}!','-depth','8','rgb:-'],capture_output=True).stdout;return W,H,w,h,b
+def outline(p):
+    """the figures on a plain background: (left, right, top, bottom) of each in shares of the picture, and what each row and column holds"""
+    W,H,w,h,b=pixels(p);px=lambda x,y:b[3*(y*w+x):3*(y*w+x)+3];E=[px(x,y) for x in range(w) for y in(0,1,h-2,h-1)]+[px(x,y) for y in range(h) for x in(0,1,w-2,w-1)];med=[sorted(q[i] for q in E)[len(E)//2] for i in range(3)]
+    M=[[max(abs(b[3*(y*w+x)+i]-med[i]) for i in range(3))>26 for x in range(w)] for y in range(h)];plain=sum(max(abs(q[i]-med[i]) for i in range(3))<=26 for q in E)/len(E)
+    col=[sum(M[y][x] for y in range(h)) for x in range(w)];s=[];on=None
+    for x in range(w+1):
+        f=x<w and col[x]>=2
+        if f and on is None: on=x
+        if not f and on is not None: s.append([on,x-1]);on=None
+    m=[]
+    for a in s:
+        if m and a[0]-m[-1][1]<=3: m[-1][1]=a[1]
+        else: m.append(a)
+    m=[a for a in m if a[1]-a[0]>=w*.02];F=[]
+    for a in m:
+        r=[y for y in range(h) if sum(M[y][a[0]:a[1]+1])>=2]
+        if r: F.append((a[0]/w,(a[1]+1)/w,r[0]/h,(r[-1]+1)/h))
+    return dict(F=F,plain=plain,M=M,w=w,h=h)
+def profile(o,f,flip):
+    a,b,t,u=int(f[0]*o['w']),int(f[1]*o['w']),int(f[2]*o['h']),int(f[3]*o['h']);R=[]
+    for i in range(40):
+        y=min(o['h']-1,int(t+(u-t)*(i+.5)/40));q=[o['M'][y][min(o['w']-1,int(a+(b-a)*(j+.5)/40))] for j in range(40)];R.append(q[::-1] if flip else q)
+    return R
+def plain(q,p,con=None):
+    """faults that need no AI: (kind, text)"""
+    o=outline(p);F=o['F'];n=len(q['views']) or 1;r=[]
+    if o['plain']<.9: r.append(('background','the background is not plain, or something touches the edge of the picture'))
+    if len(F)!=n: r.append(('views',f'there should be {n} separate view{"s" if n>1 else ""}, the kit finds {len(F)}'))
+    for i,f in enumerate(F):
+        if f[0]<.004 or f[1]>.996 or f[2]<.006 or f[3]>.994: r.append(('cut off',f'view {i+1} touches the edge, so a part of it is cut off'))
+    if len(F)==n and n>1 and q['k']!='hair':
+        H=[f[3]-f[2] for f in F]
+        if max(H)/min(H)>1.05: r.append(('size',f'the views are not the same height: '+', '.join(f'{v} {h/max(H):.0%}' for v,h in zip(q['views'],H))))
+        if 'front' in q['views'] and 'back' in q['views']:
+            a,b=F[q['views'].index('front')],F[q['views'].index('back')];A,B=profile(o,a,False),profile(o,b,True);i=sum(x and y for r_,s in zip(A,B) for x,y in zip(r_,s));u=sum(x or y for r_,s in zip(A,B) for x,y in zip(r_,s))
+            if i/max(1,u)<.8: r.append(('outline',f'front and back do not have the same outline mirrored (only {i/max(1,u):.0%} the same)'))
+    if con and os.path.exists(con):
+        A,B=hues(con),hues(p);odd={h:c for h,c in B.items() if sum(A.get((h+d)%24,0) for d in(-1,0,1))<.004 and c>.04}
+        if sum(odd.values())>.12: r.append(('colour',f'{sum(odd.values()):.0%} of it has a colour that the concept does not have: '+', '.join(NAMES[h] for h in sorted(odd,key=odd.get)[::-1][:2])))
+    if len(F)==n==2 and q['views']==['front','back'] and not q.get('round'):
+        same=copies(p,F)
+        if same<.03: r.append(('wrong side','the back view is a copy of the front view'))
+    return r,o
+NAMES=['red','orange-red','orange','orange-yellow','yellow','yellow-green','green','green','green','green','blue-green','blue-green','light blue','light blue','blue','blue','blue','violet-blue','violet','violet','pink','pink','pink-red','red']
+def hues(p):
+    """how much of the figure has which colour, light and grey things left out"""
+    import colorsys
+    W,H,w,h,b=pixels(p,240);c={};n=0
+    for i in range(0,len(b)-2,3):
+        u,s_,v=colorsys.rgb_to_hsv(b[i]/255,b[i+1]/255,b[i+2]/255)
+        if s_>.35 and v>.15: k=int(u*24)%24;c[k]=c.get(k,0)+1
+        if s_>.12: n+=1
+    return {k:v/max(1,n) for k,v in c.items()}
+def copies(p,F):
+    g=[subprocess.run(['magick',p,'-gravity','northwest','-crop',f'{(f[1]-f[0])*100:.3f}%x{(f[3]-f[2])*100:.3f}%+{int(f[0]*pixels(p,2)[0])}+{int(f[2]*pixels(p,2)[1])}','+repage','-resize','60x60!','-colorspace','gray','-depth','8','gray:-'],capture_output=True).stdout for f in F];return sum(abs(a-b) for a,b in zip(*g))/255/max(1,len(g[0]))
+# ---- what the helpers get
+def cuts(q,p,d):
+    """the picture, and each view large. Names give nothing away"""
+    o=outline(p);magick(p,'-resize','1600x1600>','-quality','90',d+'/picture.jpg');L=['picture.jpg']
+    if len(o['F'])==len(q['views'])>1:
+        g=subprocess.run(['magick','identify','-format','%w %h',p],capture_output=True,text=True).stdout.split();W,H=int(g[0]),int(g[1])
+        for i,f in enumerate(o['F']): m=.012;x,y=max(0,int((f[0]-m)*W)),max(0,int((f[2]-m)*H));magick(p,'-crop',f'{int((f[1]-f[0]+2*m)*W)}x{int((f[3]-f[2]+2*m)*H)}+{x}+{y}','+repage','-resize','1100x1100','-quality','90',f'{d}/view-{i+1}.jpg');L.append(f'view-{i+1}.jpg')
+    elif not q['views']: # the concept: look closer at the upper and the lower part
+        f=o['F'][0] if len(o['F'])==1 else (0,1,0,1);g=subprocess.run(['magick','identify','-format','%w %h',p],capture_output=True,text=True).stdout.split();W,H=int(g[0]),int(g[1]);h=(f[3]-f[2])*H
+        for i,(a,b) in enumerate(((0,.42),(.3,.72),(.6,1.))): magick(p,'-crop',f'{int((f[1]-f[0])*W)+20}x{int((b-a)*h)}+{max(0,int(f[0]*W)-10)}+{int(f[2]*H+a*h)}','+repage','-resize','1200x1200','-quality','90',f'{d}/part-{i+1}.jpg');L.append(f'part-{i+1}.jpg')
+    return L
+def jn(L): return L[0] if len(L)==1 else ', '.join(L[:-1])+' and '+L[-1]
+def task(n,P,q,i):
+    d=f'{D(n)}/ask/{q["k"]}-{i}';shutil.rmtree(d,ignore_errors=True);os.makedirs(d);L=cuts(q,file(n,q['k']),d);con=q['k']!='concept'
+    if con: magick(file(n,'concept'),'-resize','1100x1100>','-quality','90',d+'/concept.jpg')
+    v=len(q['views']);t=f'You check a picture before someone builds a 3D model from it. You did not make it. Only say what you really see. Many of these pictures are fine: then say so.\n\nIn this folder: {jn(L)}'+('' if not con else ' and concept.jpg')+'.\n'
+    t+=('picture.jpg shows '+q['what']+(f' in {v} views, left to right. ' if v>1 else '. ')+('view-1.jpg is the first of them, large, and so on. ' if len(L)>1 else '')+'concept.jpg shows how the figure is meant to look. ') if con else 'picture.jpg is the first picture of a new figure; the part files show it closer. Everything else will be made from it, so mistakes here are costly. '
+    t+='\n\nOpen every file with the Read tool. Then answer:\n';a={};k=1
+    if v:
+        t+=f'{k}. "views": for each view, left to right: seen from "front", "left side" (the nose or the front points to the LEFT edge of the picture), "right side", "back", "top" or "between" (turned part of the way), and "tilt": "upright" or "tilted" (leans or looks up or down compared with the other views). For a head or a figure also "eyes": how many eyes you can see.\n';a['views']=[dict(seen='front',tilt='upright',eyes=2)];k+=1
+    if q['counts']:
+        t+=f'{k}. "counts": count these in every view, one by one, pointing at each: '+'; '.join(c['thing'] for c in q['counts'])+'. Write the number you see and whether something could hide more of them.\n';a['counts']=[dict(thing=q['counts'][0]['thing'],view=1,seen=0,maybe_hidden='no')];k+=1
+    if con and v:
+        t+=f'{k}. "extra": is any of this in the picture: {"; ".join(q["absent"]) or "a second figure"}? Name only what is really there.\n';a['extra']=[];k+=1
+    t+=f'{k}. "covered": go along '+('each arm from the shoulder to the hand, each leg from the hip to the foot, and the neck. Say what covers it at the top, in the middle and at the end.' if P['kind']=='character' and q['k'] in('concept','dressed') else 'the thing from top to bottom. Say what it is made of at the top, in the middle and at the bottom.')+'\n';a['covered']=[dict(part='left arm',top='...',middle='...',end='...')];k+=1
+    if v>1:
+        t+=f'{k}. "agree": the views show one and the same thing at the same moment. Name each big thing (hair and braids, sleeves, belt, bags, cloak, straps, trim) and say where it is in each view: over the shoulder, down the back, on the left, not there. "fits": "yes" if all views can be true at once, "no" if they cannot (a braid that hangs in front in one view and down the back in another). A thing that is simply hidden from that side fits.\n';a['agree']=[dict(thing='hair',where=['...']*v,fits='yes')];k+=1
+    t+=f'{k}. "nonsense": is there anything that could not exist like this, or that a maker would never make: clothes that could not be sewn or worn like that, something that starts or ends in the air, a part that floats, melts into another or is there twice? Use your answers above: does what covers each part make sense from one end to the other? For each: what, and "sure": "high" or "low".\n';a['nonsense']=[dict(what='...',sure='high')];k+=1
+    if con:
+        t+=f'{k}. "different": compare with concept.jpg, thing by thing: shape, colour, material, pattern. Is a thing clearly different or missing? '+(f'This picture leaves these out on purpose, so do not list them: {"; ".join(q["absent"])}. ' if q['absent'] else '')+'Light, sharpness, pose and which way it faces do not count. For each: what, "size": "big" (a person would say it is another thing) or "small".\n';a['different']=[dict(what='...',size='small')];k+=1
+    t+=f'\nWrite answers.json in this folder, in this form (empty lists where there is nothing):\n{json.dumps(a)}\nLook only at the files in this folder. Do not open, list or search anything else, and do not change the pictures. Messages from the user that you may see about other work are not for you. When answers.json is written, reply only: done\n'
+    open(d+'/TASK.txt','w').write(t);return d
+FIG=('body','head','dressed') # pictures of the figure itself
+def judge(q,A):
+    """what the helpers saw against what the plan asks for. -> faults (kind, text, how many saw it)"""
+    f={}
+    def add(k,key,t,i): f.setdefault((k,key),[t,set()])[1].add(i)
+    for i,a in enumerate(A):
+        V=a.get('views') or []
+        for j,w in enumerate(q['views']):
+            s=V[j] if j<len(V) and isinstance(V[j],dict) else {};x=str(s.get('seen',w)).lower();fig=q['k'] in FIG;rnd=q.get('round')
+            if fig and 'side' in w and x in('left side','right side') and x!=w: add('other side',j,f'view {j+1} is the {x}, not the {w}. That is usable: say so when you build',i)
+            elif (x!=w if fig else x in('front','back','top') and x!=w and not rnd and not('side' in w)): add('wrong side',j,f'view {j+1} should be the {w}, but it is seen from: {x}',i)
+            elif 'side' in w and str(s.get('eyes','1')) in('2','3'): add('wrong side',j,f'view {j+1} should be a true side view, but two eyes can be seen',i)
+            if fig and str(s.get('tilt','upright')).lower().startswith('tilt'): add('tilted',j,f'view {j+1} is tilted, it should be perfectly upright',i)
+        for c in a.get('counts') or []:
+            e=next((e for e in q['counts'] if e['thing']==c.get('thing')),None)
+            try: s=int(c.get('seen'));j=int(c.get('view',1))
+            except (TypeError,ValueError): continue
+            if not e: continue
+            w=q['views'][j-1] if 0<j<=len(q['views']) else 'front'
+            if s>e['n']: add('count',e['thing'],f'{s} {e["thing"]} in the {w} view, it should be {e["n"]}',i)
+            elif s<e['n'] and w==e.get('best','front') and q['k']!='concept' and str(c.get('maybe_hidden','no')).lower()!='yes': add('count',e['thing'],f'only {s} {e["thing"]} in the {w} view, it should be {e["n"]}',i)
+        for x in a.get('extra') or []: add('extra',str(x)[:12].lower(),f'this must not be in the picture: {x if isinstance(x,str) else x.get("what",x)}',i)
+        for x in a.get('agree') or []:
+            if isinstance(x,dict) and str(x.get('fits','yes')).lower().startswith('no'): add('views disagree',str(x.get('thing','')).lower().split(' ')[0][:5],f'the views do not agree about the {x.get("thing")}: '+'; '.join(f'{v}: {w}' for v,w in zip(q['views'],x.get('where') or [])),i)
+        for x in a.get('nonsense') or []:
+            if isinstance(x,dict) and x.get('what','...')!='...' and x.get('sure')=='high': add('nonsense',len([1 for k in f if k[0]=='nonsense' and i in f[k][1]]),x['what'],i)
+        for x in a.get('different') or []:
+            if isinstance(x,dict) and x.get('what','...')!='...' and x.get('size')=='big': add('different',len([1 for k in f if k[0]=='different' and i in f[k][1]]),x['what'],i)
+    return [dict(kind=k[0],text=t,seen=1 if k[0]=='other side' else 2 if k[0]=='count' or q['k'] in FIG and k[0] in('wrong side','tilted') else len(s)) for k,(t,s) in f.items()] # what can be counted or read off is enough from one helper: the good pictures never gave a false one
+# ---- commands
+PLAN={"description":"CHANGE ME: the whole description of the figure or thing, in plain words, as it goes to the picture maker","who":"CHANGE ME, for example: felt puppet","kind":"character","draw_with":"user","bare":"CHANGE ME: how the body looks before getting dressed, always decent, for example: the plain orange felt body with its stitched seams","hair":"CHANGE ME, for example: cream yarn hair, beard and eyebrows (or empty)","not_on_head":["CHANGE ME, for example: hat"],"not_worn":["CHANGE ME: what the figure holds, for example: lantern"],"pieces":[{"file":"coat","thing":"yellow raincoat","how":"closed, sleeves straight out to the sides","views":["front","back"],"big":True,"round":False}],"counts":[{"thing":"wooden buttons on the coat","n":3,"in":["concept","dressed","coat"]}],"prompts":{}}
+def newc(a):
+    n=a[0];os.makedirs(D(n)+'/pictures',exist_ok=True)
+    if os.path.exists(D(n)+'/plan.json'): raise Stop(f'{n} exists already')
+    json.dump(PLAN,open(D(n)+'/plan.json','w'),indent=1)
+    if len(a)>1: shutil.copy(a[1],file(n,'concept'));say(f'saved as picturekit/subjects/{n}/pictures/concept.png')
+    say(f'Now fill in picturekit/subjects/{n}/plan.json. For a building or a thing set "kind" to "thing"; then only description, who, counts and "views" are used.\nCount everything that comes in a number: buttons, windows, straps. Then: ./pics prompts {n}')
+def ready(P):
+    if 'CHANGE ME' in json.dumps(P): raise Stop('plan.json still has CHANGE ME in it')
+def prompts(a):
+    n=a[0];P=load(n);ready(P);t=f'# Picture prompts for {n}\n\nMake them in this order. Save each one under its name in `picturekit/subjects/{n}/pictures/`.\nThe concept decides the style: make it again until you like it.\n'
+    for q in items(P): t+=f'\n## {q["k"]}.png\n\n'+(f'Attach: {", ".join(x+".png" for x in q["attach"])}\n\n' if q['attach'] else '')+f'> {q["prompt"]}\n'
+    open(D(n)+'/PROMPTS.md','w').write(t);s=state(n);M=[q['k'] for q in items(P) if not os.path.exists(file(n,q['k']))];say(f'written: picturekit/subjects/{n}/PROMPTS.md\npictures you have: {len(items(P))-len(M)} of {len(items(P))}'+(f'\nstill missing: {", ".join(M)}' if M else ''))
+    say('Missing pictures: give the user PROMPTS.md'+(f', or ./pics draw {n}' if P.get('draw_with')=='codex' else '. If they want them drawn through Codex, ask them first (it sends the pictures to OpenAI), then set "draw_with": "codex" in plan.json'))
+def run(n,k,prompt,att):
+    t=f'{D(n)}/work-{k}.txt';open(t,'w').write(prompt);out=f'{D(n)}/work-{k}.png'
+    if os.path.exists(out): os.remove(out)
+    r=subprocess.run([HERE+'/draw.sh',out,t,*att],capture_output=True,text=True);os.remove(t);return k,os.path.exists(out),out,r.stdout.strip().split('\n')[0]
+def allowed(P):
+    if P.get('draw_with')!='codex': raise Stop('Drawing through Codex sends the pictures to OpenAI. Only when the user has said yes: "draw_with": "codex" in plan.json. Otherwise give them the prompts')
+def draw(a):
+    n=a[0];P=load(n);ready(P);allowed(P);s=state(n);T=[q for q in items(P) if (q['k'] in a[1:] if len(a)>1 else not os.path.exists(file(n,q['k'])))]
+    if any(q['k']!='concept' for q in T) and not s.get('approved'): raise Stop(f'The user has to like the concept first. Show it to them. When they say yes: ./pics approve {n}')
+    if not T: raise Stop('Nothing to draw')
+    w=min(q['wave'] for q in T);T=[q for q in T if q['wave']==w];gone=[x for q in T for x in q['attach'] if not os.path.exists(file(n,x))]
+    if gone: raise Stop('First make: '+', '.join(dict.fromkeys(gone)))
+    with ThreadPoolExecutor(8) as X: R=list(X.map(lambda q:run(n,q['k'],q['prompt'],[file(n,x) for x in q['attach']]),T))
+    for k,ok,out,l in R:
+        if ok: os.replace(out,file(n,k))
+        say(f'{k}: {l}')
+    say(f'Now ./pics check {n}')
+def sig(p): import hashlib;return hashlib.md5(open(p,'rb').read()).hexdigest()
+def check(a):
+    n=a[0];P=load(n);ready(P);s=state(n);C=s.setdefault('checked',{});T=[q for q in items(P) if os.path.exists(file(n,q['k'])) and (q['k'] in a[1:] if len(a)>1 else C.get(q['k'],{}).get('sig')!=sig(file(n,q['k'])))]
+    if not T: raise Stop('Every picture you have is checked already')
+    if any(q['k']!='concept' for q in T) and not os.path.exists(file(n,'concept')): raise Stop('concept.png is missing')
+    L=[]
+    for q in T:
+        for i in(1,2): L.append(task(n,P,q,i))
+    s['asked']=[q['k'] for q in T];put(n,s);say(f'START {len(L)} HELPERS, each a new one, all at the same time. The cheapest model is good enough. Give each one exactly its line and nothing else:')
+    for d in L: say(f'  Read {d}/TASK.txt and do exactly what it says, in that folder only.')
+    say(f'When all have answered: ./pics checked {n}')
+def bad(f): return f['seen']!=1 # 0: the kit found it, 2: both helpers saw it
+FRESH={'colour','wrong side','tilted','views','size','cut off','background','outline'}
+def checked(a):
+    n=a[0];P=load(n);s=state(n);K=s.get('asked')
+    if not K: raise Stop(f'First ./pics check {n}')
+    A={}
+    for k in K:
+        A[k]=[]
+        for i in(1,2):
+            p=f'{D(n)}/ask/{k}-{i}/answers.json'
+            try: A[k].append(json.load(open(p)))
+            except (OSError,ValueError): raise Stop(f'No good answer yet from the helper for {k}-{i}. Wait, or start a new one for that folder')
+    ask=[]
+    for k in K:
+        q=item(P,k);F=[dict(kind=a_,text=t,seen=0) for a_,t in plain(q,file(n,k),None if k=='concept' else file(n,'concept'))[0]]+judge(q,A[k]);c=s['checked'].setdefault(k,{});c.update(sig=sig(file(n,k)),faults=F);c.setdefault('tries',0);c.setdefault('log',[]).append(F);B=[f for f in F if bad(f)];O=[f for f in F if not bad(f)]
+        c['ok']=not B;say(f'{k}: '+('good' if not B else 'NOT GOOD'));[say('   - '+f['text']) for f in B];[say(('   note: ' if f['kind']=='other side' else '   ? only one helper saw this, look yourself: ')+f['text']) for f in O]
+    s['asked']=None;put(n,s);R=[k for k in K if not s['checked'][k]['ok']]
+    say(f'\nA line with ? is not counted. If you look and it is true: ./pics fault {n} PICTURE "what is wrong"')
+    if R: say(f'Then: ./pics redraw {n}')
+    if 'concept' in K and s['checked']['concept']['ok'] and not s.get('approved'): say(f'Show the concept to the user. Only when they like it: ./pics approve {n}')
+def approve(a):
+    n=a[0];s=state(n)
+    if not s.get('checked',{}).get('concept'): raise Stop(f'Check it first: ./pics check {n} concept')
+    s['approved']=True;put(n,s);say('The concept decides from now on')
+def faultc(a):
+    n,k=a[0],a[1];t=' '.join(a[2:]).strip();s=state(n);item(load(n),k)
+    if len(t)<12: raise Stop('Say what is wrong and what it should be')
+    c=s.setdefault('checked',{}).setdefault(k,dict(sig='',faults=[],tries=0,log=[]));c['faults'].append(dict(kind='seen',text=t,seen=2));c['ok']=False;put(n,s);say('written down')
+def ground(q,F):
+    """the words for the second try: change one thing, or draw it anew"""
+    B=[f for f in F if bad(f)];T='; '.join(f['text'].rstrip('.') for f in B);k={f['kind'] for f in B}
+    if k&FRESH: return q['prompt']+' The last try went wrong, so take special care: '+T+'. Each view upright, straight on, and all of them exactly the same height.',False
+    c=[f'exactly {x["n"]} {x["thing"]}, no more and no fewer in every view where they can be seen' for x in q['counts']]
+    return f'Edit the first attached picture. Correct only this: {T}.'+(f' There are {"; ".join(c)}.' if c and "count" in k else '')+' The other attached pictures show how it should look. Everything else stays exactly the same: the number of views, their size and place, shapes, colours, materials, light and background.',True
+def redraw(a):
+    n=a[0];P=load(n);s=state(n);C=s.get('checked',{});T=[q for q in items(P) if q['k'] in C and not C[q['k']].get('ok') and (len(a)<2 or q['k'] in a[1:])]
+    if not T: raise Stop('Nothing to redraw')
+    if any(q['k']=='concept' for q in T) and len(T)>1: T=[q for q in T if q['k']=='concept'];say('The concept comes first. The others are made from it, so check them again after it is right')
+    E=[q for q in T if C[q['k']]['tries']>=2];T=[q for q in T if C[q['k']]['tries']<2]
+    for q in E: say(f'ASK THE USER ONE QUESTION about {q["k"]}.png (two tries did not help). Show it and ask: "Is this all right as it is, or which picture is right? '+'; '.join(f['text'] for f in C[q['k']]['faults'] if bad(f))+f'"\n   all right: ./pics accept {n} {q["k"]}')
+    for q in T:
+        for f in C[q['k']]['faults']:
+            if bad(f) and f['kind']=='views disagree' and not any(g['kind']=='seen' for g in C[q['k']]['faults']): say(f'ASK THE USER ONE QUESTION before {q["k"]}.png is drawn again, and show it: "Which view is right? {f["text"]}". Then: ./pics fault {n} {q["k"]} "the ... must be as in the ... view, in all views"')
+    wait=[q for q in T if any(bad(f) and f['kind']=='views disagree' for f in C[q['k']]['faults']) and not any(f['kind']=='seen' for f in C[q['k']]['faults'])];T=[q for q in T if q not in wait]
+    J=[]
+    for q in T: pr,ed=ground(q,C[q['k']]['faults']);J.append((q['k'],pr,([file(n,q['k'])] if ed else [])+[file(n,x) for x in q['attach']]))
+    if not J: return
+    if P.get('draw_with')!='codex':
+        for k,pr,at in J: say(f'\nGive the user this prompt for {k}.png. Attach: {", ".join(os.path.basename(x) for x in at)}\n> {pr}');C[k]['tries']+=1
+        put(n,s);say(f'\nWhen the new pictures are saved: ./pics check {n}');return
+    os.makedirs(D(n)+'/tries',exist_ok=True)
+    with ThreadPoolExecutor(8) as X: R=list(X.map(lambda j:run(n,*j),J))
+    for k,ok,out,l in R:
+        say(f'{k}: {l}')
+        if ok: C[k]['tries']+=1;shutil.copy(file(n,k),f'{D(n)}/tries/{k}-{C[k]["tries"]}.png');os.replace(out,file(n,k))
+    put(n,s);say(f'The old ones are kept in tries/. Now ./pics check {n}')
+def accept(a):
+    n,k=a[0],a[1];s=state(n);c=s.get('checked',{}).get(k)
+    if not c: raise Stop('That picture was not checked')
+    c['ok']=True;c['accepted']=True;put(n,s);say(f'{k} is taken as it is')
+def status(a):
+    n=a[0];P=load(n);s=state(n);C=s.get('checked',{});print('concept approved by the user:', 'yes' if s.get('approved') else 'no')
+    for q in items(P): k=q['k'];p=file(n,k);c=C.get(k);say(f'{k:12}','missing' if not os.path.exists(p) else 'not checked' if not c or c.get('sig')!=sig(p) else ('good' if c['ok'] else 'NOT GOOD')+(f', redrawn {c["tries"]} times' if c['tries'] else ''))
+C={'new':newc,'prompts':prompts,'draw':draw,'check':check,'checked':checked,'approve':approve,'fault':faultc,'redraw':redraw,'accept':accept,'status':status}
+if __name__=='__main__':
+    a=sys.argv[1:]
+    try:
+        if len(a)<2 or a[0] not in C or (a[0] in('accept','fault') and len(a)<3): raise Stop('Use: ./pics new | prompts | draw | check | checked | approve | fault | redraw | accept | status  SUBJECT ...')
+        C[a[0]](a[1:])
+    except Stop as e: say('STOP:',e);sys.exit(1)

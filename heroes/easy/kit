@@ -1,0 +1,8 @@
+#!/bin/zsh
+# ./kit <command> <person> ...   see INSTRUCTIONS.md
+here="${0:A:h}"
+mkdir -p "$here/logs"; log="$here/logs/${1:-none}-${2:t:r}-$$.txt"
+[ -x "$here/lib/landmarks" ] || swiftc -O "$here/lib/landmarks.swift" -o "$here/lib/landmarks" 2>/dev/null
+blender -b --factory-startup --python "$here/lib/tool.py" -- "$@" > "$log" 2> "$log.err"; cat "$log.err" >> "$log"; rm -f "$log.err"
+grep -A9 '^>>' "$log" | grep -E '^>>|^   ' | sed 's/^>> //'
+grep -q '^>>' "$log" || { echo "STOP: Blender did not start. Last lines:"; tail -5 "$log"; }

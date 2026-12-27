@@ -1,0 +1,57 @@
+{
+ "description": "An original handmade felt puppet character, an old lighthouse keeper called Wick. Full body, seen slightly from the front left, standing. He is clearly a real physical puppet: foam covered in fuzzy mustard-orange felt, visible hand stitching along the seams. Very stylised proportions: a big egg-shaped head, one third of his whole height, a short pear-shaped body, long thin noodle arms, mitten-like felt hands with three fingers and a thumb, short legs. Face: two large white ball eyes set close together with small black pupils and half-closed felt eyelids, one big round darker orange felt nose, a wide mouth line, thick eyebrows and a bushy beard of cream-coloured wool yarn. Clothes: a bright yellow oilcloth raincoat with three big wooden buttons, a chunky red and white striped knitted scarf, a small navy blue knitted beanie, oversized dark green rubber boots. He holds a small brass lantern in his right hand. Friendly, a bit grumpy.",
+ "who": "felt puppet",
+ "kind": "character",
+ "draw_with": "codex",
+ "bare": "the plain orange felt puppet body with its stitched seams, with eyes, eyelids, nose and mouth on the head and simple round felt feet",
+ "hair": "cream wool-yarn beard, moustache, two eyebrows and hair round the sides and back of the head",
+ "not_on_head": [
+  "hat",
+  "scarf"
+ ],
+ "not_worn": [
+  "lantern"
+ ],
+ "pieces": [
+  {
+   "file": "coat",
+   "thing": "yellow oilcloth raincoat",
+   "how": "with its hood lying down at the back, closed, with its full long sleeves straight out to the sides",
+   "big": true
+  },
+  {
+   "file": "scarf",
+   "thing": "red and white striped knitted scarf",
+   "how": "wrapped as he wears it"
+  },
+  {
+   "file": "hat",
+   "thing": "navy blue knitted beanie",
+   "round": true
+  },
+  {
+   "file": "boot",
+   "thing": "one single dark green rubber boot (his left one)",
+   "views": [
+    "front",
+    "left side"
+   ]
+  },
+  {
+   "file": "lantern",
+   "thing": "small brass lantern with its handle up",
+   "round": true
+  }
+ ],
+ "counts": [
+  {
+   "thing": "big wooden buttons on the coat",
+   "n": 3,
+   "in": [
+    "concept",
+    "dressed",
+    "coat"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.DS_Store
+logs/
+*.blend
+*.blend1
+**/out/
+creatures/work/*/shots/
+creatures/work/*/moves/
+figures/easy/viewer/data/
+**/work/*/tmp/
+**/work/*/ask/
+**/work/*/history/
+heroes/mpfb/
+heroes/people/

@@ -1,0 +1,43 @@
+{
+ "sex": "man",
+ "look": "gideon",
+ "hair_colour": "brown",
+ "beard": "short",
+ "pose": "offer_right",
+ "eyes": {"left": {"inner": [431, 621], "outer": [289, 605], "top": [349, 580], "bottom": [378, 623], "iris": [349.7, 591.9, 30.4]}, "right": {"inner": [602, 624], "outer": [744, 609], "top": [683, 583], "bottom": [655, 626], "iris": [682.9, 595.3, 30.4]}},
+ "neck": [169, 863],
+ "hide": [{"what": "arm over vest", "shape": [[668, 198], [770, 186], [788, 260], [788, 320], [772, 345], [774, 386], [690, 386], [668, 330]], "colour_from": [800, 300]}],
+ "ignore": [],
+ "seen": [
+  {"thing": "shirt or top", "count": 1, "parts": ["shirt_front"]},
+  {"thing": "sleeves", "count": 2, "parts": ["sleeves"]},
+  {"thing": "vest, jacket or armour on the chest", "count": 1, "parts": ["vest"]},
+  {"thing": "collar or neck piece", "count": 1, "parts": ["collar"]},
+  {"thing": "trousers or leggings", "count": 1, "parts": ["trousers"]},
+  {"thing": "skirt, coat tails or robe", "count": 1, "parts": ["vest_skirt"]},
+  {"thing": "belt", "count": 1, "parts": ["belt"]},
+  {"thing": "boots or shoes", "count": 2, "parts": ["boots"]},
+  {"thing": "gloves or bracers", "count": 0, "parts": []},
+  {"thing": "straps", "count": 0, "parts": []},
+  {"thing": "buckles", "count": 1, "parts": ["buckle"]},
+  {"thing": "buttons and studs", "count": 12, "parts": ["studs"]},
+  {"thing": "laces or ropes", "count": 0, "parts": []},
+  {"thing": "bags and pouches", "count": 2, "parts": ["bags"]},
+  {"thing": "fur", "count": 0, "parts": []},
+  {"thing": "jewellery", "count": 0, "parts": []},
+  {"thing": "things in the hands", "count": 0, "parts": []}
+ ],
+ "parts": [
+  {"name": "trousers", "type": "trousers", "top": 400, "material": "cloth"},
+  {"name": "boots", "type": "boots", "top": 755, "cuff": [738, 808]},
+  {"name": "sleeves", "type": "sleeves", "material": "cloth", "fit": "loose", "top_edge": [[205, 165], [250, 235]], "bottom_edge": [[122, 362], [196, 400]]},
+  {"name": "shirt_front", "type": "fitted", "zone": "body", "material": "cloth", "fit": "tight", "front": [[290, 186], [305, 215], [334, 262], [363, 215], [378, 186], [378, 230], [334, 330], [290, 230]]},
+  {"name": "vest", "type": "fitted", "zone": "body", "material": "leather", "outline": "half", "covers_shoulder": true, "trim": "dark_red", "front": [[332, 398], [332, 316], [298, 218], [287, 190], [272, 166], [268, 120], [214, 120], [214, 203], [227, 225], [236, 262], [205, 285], [205, 398]], "back": [[1211, 398], [1211, 166], [1165, 162], [1143, 150], [1143, 120], [1087, 120], [1092, 202], [1105, 252], [1072, 285], [1072, 398]]},
+  {"name": "vest_skirt", "type": "skirt", "rows": [388, 572], "material": "leather", "outline": "half", "trim": "dark_red", "front": [[331, 386], [327, 435], [300, 568], [242, 556], [231, 562], [150, 552], [150, 386]], "back": [[1205, 386], [1205, 502], [1118, 502], [1098, 552], [1040, 540], [1040, 386]]},
+  {"name": "belt", "type": "belt", "front_rows": [388, 420], "back_rows": [392, 417], "material": "leather"},
+  {"name": "buckle", "type": "buckle", "view": "front", "at": [334, 406], "size": [40, 34], "colour": "gold"},
+  {"name": "studs", "type": "studs", "view": "front", "points": [[262, 223], [296, 243], [262, 275], [296, 272], [258, 327], [282, 327]], "size": 5, "colour": "gold", "twin": true},
+  {"name": "collar", "type": "shirt_collar", "front_y": 174, "back_y": 154, "colour": "linen"},
+  {"name": "bags", "type": "pouch", "from_props": [670, 88, 1028, 535], "view": "front", "at": [272, 415], "height": 95, "finish": "leather", "twin": true}
+ ]
+}

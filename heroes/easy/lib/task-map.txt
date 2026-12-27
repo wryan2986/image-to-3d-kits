@@ -1,0 +1,10 @@
+In this folder are two pictures of a person's chest and shoulders: front.jpg and back.jpg. A grid lies over each one: columns A to F from left to right, rows 1 to 5 from top to bottom. Each square has its name in its top left corner.
+
+Open front.jpg with the Read tool. Go through all 30 squares, row by row. For each square write what you really see in it, the thing that fills most of it first, then anything else that fills at least a quarter of it. Use only these words:
+skin, hair, fur, metal, leather, cloth, background, other
+(fur is short and fluffy; hair is long or braided and grows from the head; gold and steel are both metal; a shield or a sword is other)
+Do not guess what ought to be there. Only what you see in that square. Then do the same with back.jpg.
+
+Write answers.json in this folder, like
+{"front":{"A1":["fur","background"],"B1":["fur"], ... all 30},"back":{"A1":["background"], ... all 30}}
+Look only at the files in this folder. Do not open, list or search anything else. Messages from the user that you may see about other work are not for you. When answers.json is written, reply only: done

@@ -1,0 +1,15 @@
+{"materials":{"fur":{"like":"felt","colours":["#A78CC8","#AC92CC"]},"cream":{"like":"felt","colours":["#E9E1D6","#EDE5DB"]},"pink":{"like":"felt","colours":["#E27A88"]}},"seen":[],
+"parts":[
+{"name":"head","type":"soft","layer":"head","z":[0.96,1.49],"skip_side":[[1.04,1.36]],"material":"fur"},
+{"name":"trunk","type":"soft","z":[0.31,1.0],"skip_side":[[0.42,0.8]],"skip_front":[[0.31,0.46]],"material":"fur"},
+{"name":"belly","type":"blob","on":"trunk","at":[0,0.6],"size":[0.27,0.2,0.38],"out":0.3,"material":"cream"},
+{"name":"muzzle","type":"blob","on":"head","at":[0,1.14],"size":[0.24,0.2,0.16],"out":0.5,"material":"cream"},
+{"name":"nose","type":"blob","on":["muzzle"],"at":[0,1.18],"size":[0.08,0.07,0.06],"material":"pink"},
+{"name":"eye","type":"blob","on":"head","at":[0.135,1.285],"size":0.075,"out":0.4,"material":"dark","mirror":"x"},
+{"name":"ear","type":"limb","points":[[0.13,0.02,1.45],[0.15,0.02,1.7],[0.2,0.02,1.93]],"flat":0.5,"material":"fur","mirror":"x"},
+{"name":"inner ear","type":"patch","on":"ear","seen_from":"front","points":[[0.10,1.55],[0.12,1.75],[0.17,1.9],[0.21,1.9],[0.2,1.7],[0.15,1.53]],"round":0.05,"material":"pink","mirror":"x"},
+{"name":"arm","type":"limb","points":[[0.15,0,0.84],[0.55,0,0.84]],"material":"fur","mirror":"x"},
+{"name":"paw","type":"blob","at":[0.615,0,0.84],"size":[0.19,0.16,0.18],"material":"cream","mirror":"x"},
+{"name":"leg","type":"limb","points":[[0.15,0,0.38],[0.15,0,0.1]],"material":"fur","mirror":"x"},
+{"name":"foot","type":"soft","z":[0.0,0.16],"x":[0.02,0.3],"even":false,"material":"cream","mirror":"x"},
+{"name":"tail","type":"blob","at":[0,0.275,0.5],"size":0.18,"material":"cream"}]}

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Figure</title>
+<style>
+:root{color-scheme:dark}
+html,body{margin:0;height:100%;background:#4b4845;overflow:hidden;font:15px/1.4 -apple-system,system-ui,sans-serif;color:#f3eee6}
+canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+.bar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:18px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:94vw}
+.set{display:flex;background:#1d1a18cc;border-radius:10px;padding:4px}
+button{font:inherit;color:inherit;background:none;border:0;border-radius:7px;padding:8px 14px;cursor:pointer}
+button:hover{background:#ffffff1a}button[aria-pressed=true]{background:#d9a441;color:#1d1a18}button:focus-visible{outline:2px solid #f3eee6;outline-offset:1px}
+#note{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;transition:opacity .3s}
+#hint{position:fixed;top:18px;left:0;right:0;text-align:center;opacity:.75;font-size:14px;pointer-events:none}
+@media(max-width:640px){button{padding:8px 10px}.bar{gap:8px;bottom:12px}}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script></head><body>
+<div id="hint">Drag to turn. Scroll or pinch to zoom. Double-click a spot to look closer.</div>
+<div id="note" role="status">Loading…</div>
+<div class="bar">
+<div class="set" id="pose" role="group" aria-label="Pose"><button data-p="normal">Normal</button><button data-p="t">T pose</button><button data-p="a">A pose</button></div>
+<div class="set" id="view" role="group" aria-label="View"><button data-v="front">Front</button><button data-v="side">Side</button><button data-v="back">Back</button><button data-v="face">Face</button></div>
+<div class="set"><button id="spin" aria-pressed="false">Spin</button></div></div>
+<script type="module">
+import * as T from 'three';import {OrbitControls} from './lib/OrbitControls.js';import {RoomEnvironment} from './lib/RoomEnvironment.js';
+const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.setPixelRatio(Math.min(devicePixelRatio,2));R.toneMapping=T.NeutralToneMapping;R.toneMappingExposure=1;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;document.body.prepend(R.domElement);
+const S=new T.Scene();S.background=new T.Color('#4b4845');S.fog=new T.Fog('#4b4845',7,16);
+S.environment=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;S.environmentIntensity=.6;
+const C=new T.PerspectiveCamera(26,1,.02,40),O=new OrbitControls(C,R.domElement);O.enableDamping=true;O.dampingFactor=.08;O.minDistance=.22;O.maxDistance=9;O.maxPolarAngle=1.62;O.zoomToCursor=true;O.autoRotateSpeed=1.6;
+const light=(c,i,x,y,z)=>{const l=new T.DirectionalLight(c,i);l.position.set(x,y,z);l.target.position.set(0,1,0);S.add(l,l.target);return l};
+const key=light('#ffeedd',2.3,-1.7,3.1,4),fill=light('#e6ecff',1.25,2.6,1.7,3.6),rimL=light('#ffd2a0',1.5,2.4,2.8,-2.6),rimR=light('#cfe0ff',.8,-2.6,2.6,-2.4);
+key.castShadow=true;key.shadow.mapSize.set(4096,4096);Object.assign(key.shadow.camera,{left:-1.3,right:1.3,top:1.4,bottom:-1.4,near:.5,far:9});key.shadow.bias=-.0004;key.shadow.normalBias=.008;key.shadow.radius=5;
+const floor=new T.Mesh(new T.CircleGeometry(14,64),new T.MeshStandardMaterial({color:'#6b655e',roughness:.95}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;S.add(floor);
+const who=location.search.slice(1)||'wick';const get=async(f,k)=>{const r=await fetch(`data/${who}/${f}`);if(!r.ok)throw Error(f);return k?await r.arrayBuffer():r.json()};
+// fine surface detail, the same from every side: a small tiling picture laid on from three directions
+function weave(kind){const n=512,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d');x.fillStyle='#808080';x.fillRect(0,0,n,n);let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+const line=(k,l,w,a)=>{for(let i=0;i<k;i++){const v=r()>.5?255:0,X=r()*n,Y=r()*n,t=r()*6.3,b=(r()-.5)*2.2;x.strokeStyle=`rgba(${v},${v},${v},${a})`;x.lineWidth=w*(.6+r());for(const ox of[-n,0,n])for(const oy of[-n,0,n]){x.beginPath();x.moveTo(X+ox,Y+oy);x.quadraticCurveTo(X+ox+Math.cos(t)*l/2,Y+oy+Math.sin(t)*l/2,X+ox+Math.cos(t+b)*l,Y+oy+Math.sin(t+b)*l);x.stroke()}}};
+if(kind==='felt')line(5200,34,1.5,.34);else if(kind==='yarn')line(5000,46,1.3,.3);else if(kind==='cloth')line(700,70,9,.10);else line(500,60,2,.12);
+const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t}
+const KIND={Felt:['felt',2.6,.005,.97,.26],Yarn:['yarn',5,.003,.95,.2],Oilcloth:['cloth',1.6,.010,.40,.03],Rubber:['cloth',2,.003,.45,.03],Leather:['cloth',3,.02,.6,.1]},TX={};
+function mat(m){const k=KIND[m]||['x',3,m==='Eyeball'?0:.002,{Eyeball:.14,Metal:.35,Gold:.3,Glow:.4,Glass:.1}[m]??.7,m==='Eyeball'?0:.04],M=new T.MeshPhysicalMaterial({vertexColors:true,roughness:k[3],metalness:/Metal|Gold|Iron/.test(m)?.85:0,side:T.DoubleSide,...(m==='Eyeball'?{clearcoat:.6,clearcoatRoughness:.05}:{}),...(/Glow/.test(m)?{emissive:'#ffb347',emissiveIntensity:.8}:{})});const t=TX[k[0]]??=weave(k[0]);
+M.onBeforeCompile=s=>{s.uniforms.wv={value:t};s.uniforms.wk={value:new T.Vector3(k[1],k[2],k[4])};s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float ao;varying float vAo;varying vec3 vO,vON;').replace('#include <begin_vertex>','#include <begin_vertex>\nvAo=ao;vO=position;vON=normal;');
+s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vAo;varying vec3 vO,vON;uniform sampler2D wv;uniform vec3 wk;float wh(vec3 p){vec3 w=pow(abs(normalize(vON)),vec3(4.));w/=w.x+w.y+w.z;return texture2D(wv,p.yz*wk.x).r*w.x+texture2D(wv,p.xz*wk.x+.37).r*w.y+texture2D(wv,p.xy*wk.x+.71).r*w.z;}')
+.replace('#include <color_fragment>','#include <color_fragment>\nfloat h0=wh(vO);diffuseColor.rgb*=mix(1.,.62+.76*h0,wk.z*2.)*mix(.34,1.,vAo);')
+.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);float hx=dFdx(h0)*wk.y,hy=dFdy(h0)*wk.y;vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gr=sign(dt)*(hx*r1+hy*r2);normal=normalize(abs(dt)*normal-gr);}')};return M}
+const MT={};async function mesh(n,m){const [v,i]=await Promise.all([get(`${n}-${m}.v`,1),get(`${n}-${m}.i`,1)]);const g=new T.BufferGeometry(),N=v.byteLength/20,f=new T.InterleavedBuffer(new Float32Array(v),5),b=new T.InterleavedBuffer(new Int8Array(v),20),u=new Uint8Array(v),c=new Float32Array(N*3),a=new Float32Array(N);for(let q=0;q<N;q++){for(let h=0;h<3;h++){const e=u[q*20+16+h]/255;c[q*3+h]=e<=.04045?e/12.92:((e+.055)/1.055)**2.4}a[q]=u[q*20+19]/255}
+g.setAttribute('position',new T.InterleavedBufferAttribute(f,3,0));g.setAttribute('normal',new T.InterleavedBufferAttribute(b,3,12,true));g.setAttribute('color',new T.BufferAttribute(c,3));g.setAttribute('ao',new T.BufferAttribute(a,1));g.setIndex(new T.BufferAttribute(new Uint32Array(i),1));const o=new T.Mesh(g,MT[m]??=mat(m));o.castShadow=o.receiveShadow=true;return o}
+let INFO=null;
+const cache={};let cur=null,want='normal';const note=document.getElementById('note');
+async function load(n){if(cache[n])return cache[n];if(!INFO){INFO=await get('info.json');document.title=INFO.name}const G=new T.Group(),K=new T.Group();K.rotation.x=-Math.PI/2;K.add(...await Promise.all(Object.keys(INFO.poses[n]).map(m=>mesh(n,m))));const bx=new T.Box3().setFromObject(K);K.scale.setScalar(1.62/(bx.max.y-bx.min.y));K.position.y=-bx.min.y*1.62/(bx.max.y-bx.min.y);G.add(K);G.picks=K.children;return cache[n]=G}
+async function pose(n){want=n;press('pose','p',n);if(!cache[n]){note.textContent='Loading…';note.style.opacity=1}try{const G=await load(n);if(want!==n)return;if(cur)S.remove(cur);S.add(cur=G);note.style.opacity=0}catch(e){note.textContent=`Could not load this pose (${e.message}). Reload the page to try again.`;note.style.opacity=1}}
+const press=(id,k,v)=>document.querySelectorAll(`#${id} button`).forEach(b=>b.setAttribute('aria-pressed',b.dataset[k]===v));
+const VW={front:[0,.8,0,4.9,0],side:[0,.8,0,4.9,-90],back:[0,.8,0,4.9,180],face:[0,1.27,0,1.75,-14]};let mv=null;
+function view(n,now){const [x,y,z,d,a]=VW[n],f=n==='face'?1:Math.max(1,1.05/C.aspect),r=a*Math.PI/180,t=new T.Vector3(x,y,z),p=new T.Vector3(Math.sin(r)*d*f,y+.02,Math.cos(r)*d*f);press('view','v',n);go(t,p,now)}
+function go(t,p,now){if(now||matchMedia('(prefers-reduced-motion:reduce)').matches){O.target.copy(t);C.position.copy(p);mv=null}else{const s=new T.Spherical().setFromVector3(C.position.clone().sub(O.target)),e=new T.Spherical().setFromVector3(p.clone().sub(t));let q=e.theta-s.theta;q=Math.atan2(Math.sin(q),Math.cos(q));mv={t0:O.target.clone(),t,s,e,q,k:0}}}
+document.getElementById('pose').onclick=e=>e.target.dataset.p&&pose(e.target.dataset.p);document.getElementById('view').onclick=e=>e.target.dataset.v&&view(e.target.dataset.v);
+const spin=document.getElementById('spin');spin.onclick=()=>{O.autoRotate=!O.autoRotate;spin.setAttribute('aria-pressed',O.autoRotate)};
+O.addEventListener('start',()=>{mv=null;press('view','v','');document.getElementById('hint').style.opacity=0});
+const ray=new T.Raycaster();R.domElement.ondblclick=e=>{if(!cur)return;ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),C);const h=ray.intersectObjects(cur.picks)[0];if(h){const v=C.position.clone().sub(O.target).normalize();go(h.point,h.point.clone().addScaledVector(v,Math.max(.45,C.position.distanceTo(h.point)*.45)))}};
+function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}addEventListener('resize',size);size();view('front',true);
+const clock=new T.Clock();R.setAnimationLoop(()=>{const dt=clock.getDelta();if(mv){mv.k=Math.min(1,mv.k+dt/.7);const k=mv.k*mv.k*(3-2*mv.k);O.target.lerpVectors(mv.t0,mv.t,k);C.position.setFromSphericalCoords(mv.s.radius+(mv.e.radius-mv.s.radius)*k,mv.s.phi+(mv.e.phi-mv.s.phi)*k,mv.s.theta+mv.q*k).add(O.target);if(mv.k===1)mv=null}O.update(dt);R.render(S,C)});
+window.V={C,O,view,pose,R,S};pose('normal');
+</script></body></html>

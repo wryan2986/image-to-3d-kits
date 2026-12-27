@@ -1,0 +1,22 @@
+{"title":"Giant spider",
+ "skin":{"like":"chitin","colour":"#2a1c14","paint":[
+  {"on":["leg 1","leg 2","leg 3","leg 4"],"colour":"#5a2f16","pattern":"stripes","along":[1,0,0],"scale":0.34,"amount":0.4},
+  {"on":"abdomen","colour":"#3b2415","pattern":"mottled","scale":0.12},
+  {"on":"abdomen","colour":"#8a5a26","facing":"up","pattern":"spots","scale":0.2,"amount":0.45},
+  {"on":"spine","colour":"#1b120d","facing":"up","strength":0.6}]},
+ "fur":{"long":0.05,"stand":0.8,"tufts":30000,"hang":0.05,"wide":0.22,"where":[{"on":"abdomen","long":0.085,"thick":1.6},{"on":"spine","long":0.045}]},
+ "limbs":[
+  {"name":"spine","type":"spine","points":[[0,0.12,0.62,0.10,0.09],[0,-0.08,0.65,0.21,0.14],[0,-0.30,0.63,0.17,0.13],[0,-0.42,0.60,0.12,0.10]]},
+  {"name":"abdomen","type":"tail","on":"spine","blend":0.05,"points":[[0,0.12,0.63,0.06],[0,0.30,0.70,0.22,0.20],[0,0.62,0.78,0.36,0.32],[0,0.98,0.70,0.24,0.22],[0,1.20,0.60,0.07]]},
+  {"name":"leg 1","type":"leg","on":"spine","mirror":true,"blend":0.03,"points":[[0.12,-0.26,0.60,0.055],[0.28,-0.42,0.70,0.06],[0.62,-0.86,1.10,0.050],[0.84,-1.18,0.78,0.040],[0.98,-1.44,0.28,0.026],[1.04,-1.58,0.0,0.012]]},
+  {"name":"leg 2","type":"leg","on":"spine","mirror":true,"blend":0.03,"points":[[0.15,-0.14,0.60,0.055],[0.36,-0.20,0.70,0.06],[0.86,-0.38,1.08,0.050],[1.18,-0.52,0.74,0.040],[1.42,-0.64,0.26,0.026],[1.52,-0.68,0.0,0.012]]},
+  {"name":"leg 3","type":"leg","on":"spine","mirror":true,"blend":0.03,"points":[[0.15,-0.02,0.60,0.055],[0.35,0.04,0.70,0.058],[0.84,0.22,1.02,0.048],[1.14,0.36,0.70,0.038],[1.36,0.48,0.24,0.025],[1.45,0.54,0.0,0.012]]},
+  {"name":"leg 4","type":"leg","on":"spine","mirror":true,"blend":0.03,"points":[[0.11,0.08,0.60,0.055],[0.28,0.24,0.72,0.06],[0.62,0.74,1.12,0.050],[0.84,1.12,0.76,0.040],[1.00,1.46,0.26,0.026],[1.06,1.62,0.0,0.012]]},
+  {"name":"palp","type":"feeler","on":"spine","mirror":true,"blend":0.03,"points":[[0.08,-0.40,0.56,0.035],[0.15,-0.54,0.62,0.036],[0.17,-0.68,0.50,0.032],[0.15,-0.74,0.36,0.022]]},
+  {"name":"chelicera","type":"fang","on":"spine","mirror":true,"blend":0.02,"points":[[0.055,-0.44,0.58,0.05],[0.06,-0.52,0.52,0.062],[0.055,-0.55,0.42,0.045]]}],
+ "hard":[
+  {"name":"fang","type":"horn","mirror":true,"on":"chelicera","points":[[0.055,-0.55,0.42,0.028],[0.052,-0.575,0.36,0.022],[0.040,-0.560,0.30,0.012],[0.030,-0.52,0.255,0.002]],"colour":"#120a07","tip":"#5a1c10"},
+  {"name":"eye big","type":"eye","mirror":true,"on":"spine","at":[0.045,-0.490,0.690],"size":0.034,"look":[0.25,-1,0.25],"colour":"#120805","white":"#0a0504","pupil":"none"},
+  {"name":"eye mid","type":"eye","mirror":true,"on":"spine","at":[0.105,-0.455,0.700],"size":0.024,"look":[0.7,-1,0.4],"colour":"#120805","white":"#0a0504","pupil":"none"},
+  {"name":"eye top","type":"eye","mirror":true,"on":"spine","at":[0.040,-0.430,0.735],"size":0.020,"look":[0.2,-0.6,1],"colour":"#120805","white":"#0a0504","pupil":"none"},
+  {"name":"eye side","type":"eye","mirror":true,"on":"spine","at":[0.100,-0.390,0.735],"size":0.018,"look":[1,-0.3,1],"colour":"#120805","white":"#0a0504","pupil":"none"}]}

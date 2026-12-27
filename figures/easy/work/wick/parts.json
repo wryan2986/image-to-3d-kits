@@ -1,0 +1,908 @@
+{
+ "materials": {
+  "body 1": {
+   "like": "felt",
+   "colours": [
+    "#E07F0A",
+    "#E8850C",
+    "#EE8C0E"
+   ]
+  },
+  "body 2": {
+   "like": "felt",
+   "colours": [
+    "#E2B06F",
+    "#EABD86",
+    "#ECC9A8"
+   ]
+  },
+  "hair 1": {
+   "like": "yarn",
+   "colours": [
+    "#EAC9AA",
+    "#F0D3B7",
+    "#F5DBC4"
+   ]
+  },
+  "coat 1": {
+   "like": "oilcloth",
+   "colours": [
+    "#E29F05",
+    "#E9A605",
+    "#EFAD0C"
+   ]
+  },
+  "scarf 1": {
+   "like": "wool",
+   "colours": [
+    "#9F2421",
+    "#AB2A27",
+    "#B83630"
+   ]
+  },
+  "scarf 2": {
+   "like": "wool",
+   "colours": [
+    "#D7B8A3",
+    "#DDC1AD",
+    "#E3CAB8"
+   ]
+  },
+  "hat 1": {
+   "like": "wool",
+   "colours": [
+    "#23243F",
+    "#292B48",
+    "#313353"
+   ]
+  },
+  "hat 2": {
+   "like": "wool",
+   "colours": [
+    "#0F0F1C",
+    "#11111F",
+    "#131422"
+   ]
+  },
+  "boot 1": {
+   "like": "rubber",
+   "colours": [
+    "#3E4A25",
+    "#46542B",
+    "#4F5E33"
+   ]
+  },
+  "lantern 1": {
+   "like": "bronze",
+   "colours": [
+    "#9A743F",
+    "#B18A4E",
+    "#CCA66F"
+   ]
+  },
+  "nose 1": {
+   "like": "felt",
+   "colours": [
+    "#E35C0F",
+    "#E96213",
+    "#EE6A1A"
+   ]
+  },
+  "sole 1": {
+   "like": "rubber",
+   "colours": [
+    "#5A4128",
+    "#6B4D2E"
+   ]
+  }
+ },
+ "seen": [
+  {
+   "thing": "head",
+   "count": 1,
+   "parts": [
+    "head"
+   ]
+  },
+  {
+   "thing": "trunk",
+   "count": 1,
+   "parts": [
+    "trunk"
+   ]
+  },
+  {
+   "thing": "arms",
+   "count": 2,
+   "parts": [
+    "arm"
+   ]
+  },
+  {
+   "thing": "hands and fingers",
+   "count": 2,
+   "parts": [
+    "hand"
+   ]
+  },
+  {
+   "thing": "legs",
+   "count": 2,
+   "parts": [
+    "leg"
+   ]
+  },
+  {
+   "thing": "feet",
+   "count": 2,
+   "parts": [
+    "foot"
+   ]
+  },
+  {
+   "thing": "nose",
+   "count": 1,
+   "parts": [
+    "nose"
+   ]
+  },
+  {
+   "thing": "eyes",
+   "count": 2,
+   "parts": [
+    "eye"
+   ]
+  },
+  {
+   "thing": "eyelids",
+   "count": 2,
+   "parts": [
+    "eye"
+   ]
+  },
+  {
+   "thing": "mouth",
+   "count": 1,
+   "parts": [
+    "mouth"
+   ]
+  },
+  {
+   "thing": "ears, horns or tail",
+   "count": 0,
+   "parts": []
+  },
+  {
+   "thing": "eyebrows",
+   "count": 2,
+   "parts": [
+    "brow"
+   ]
+  },
+  {
+   "thing": "hair on the head",
+   "count": 1,
+   "parts": [
+    "hair"
+   ]
+  },
+  {
+   "thing": "beard",
+   "count": 1,
+   "parts": [
+    "hair"
+   ]
+  },
+  {
+   "thing": "moustache",
+   "count": 1,
+   "parts": [
+    "moustache"
+   ]
+  },
+  {
+   "thing": "hat",
+   "count": 1,
+   "parts": [
+    "hat"
+   ]
+  },
+  {
+   "thing": "coat, shirt or dress",
+   "count": 1,
+   "parts": [
+    "coat"
+   ]
+  },
+  {
+   "thing": "sleeves",
+   "count": 2,
+   "parts": [
+    "sleeve"
+   ]
+  },
+  {
+   "thing": "hood or collar",
+   "count": 1,
+   "parts": [
+    "hood"
+   ]
+  },
+  {
+   "thing": "buttons",
+   "count": 3,
+   "parts": [
+    "button"
+   ]
+  },
+  {
+   "thing": "pockets",
+   "count": 1,
+   "parts": [
+    "pocket"
+   ]
+  },
+  {
+   "thing": "scarf, belt or straps",
+   "count": 1,
+   "parts": [
+    "scarf",
+    "scarf end"
+   ]
+  },
+  {
+   "thing": "shoes or boots",
+   "count": 2,
+   "parts": [
+    "boot"
+   ]
+  },
+  {
+   "thing": "soles of the shoes",
+   "count": 2,
+   "parts": [
+    "sole"
+   ]
+  },
+  {
+   "thing": "stitches (seams)",
+   "count": 4,
+   "parts": [
+    "coat seam",
+    "head seam",
+    "hem seam",
+    "boot seam"
+   ]
+  },
+  {
+   "thing": "things it holds",
+   "count": 1,
+   "parts": [
+    "lantern foot",
+    "lantern glass",
+    "lantern top",
+    "lantern handle"
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "name": "head",
+   "type": "soft",
+   "layer": "head",
+   "z": [
+    1.8,
+    2.6
+   ],
+   "skip_side": [
+    [
+     2.0,
+     2.3
+    ]
+   ],
+   "material": "body 1"
+  },
+  {
+   "name": "trunk",
+   "type": "soft",
+   "z": [
+    0.85,
+    1.75
+   ],
+   "material": "body 1"
+  },
+  {
+   "name": "arm",
+   "type": "limb",
+   "points": [
+    [
+     0.2,
+     0,
+     1.69
+    ],
+    [
+     0.55,
+     0,
+     1.69
+    ],
+    [
+     0.88,
+     0,
+     1.69
+    ]
+   ],
+   "material": "body 1",
+   "mirror": "x"
+  },
+  {
+   "name": "hand",
+   "type": "hand",
+   "at": [
+    1.0,
+    0,
+    1.66
+   ],
+   "to": [
+    1.28,
+    0,
+    1.6
+   ],
+   "wide": 0.32,
+   "material": "body 1",
+   "mirror": "x"
+  },
+  {
+   "name": "leg",
+   "type": "limb",
+   "points": [
+    [
+     0.19,
+     0,
+     0.9
+    ],
+    [
+     0.19,
+     0,
+     0.45
+    ],
+    [
+     0.19,
+     0,
+     0.25
+    ]
+   ],
+   "material": "body 1",
+   "mirror": "x"
+  },
+  {
+   "name": "foot",
+   "type": "soft",
+   "z": [
+    0.1,
+    0.36
+   ],
+   "x": [
+    0.02,
+    0.5
+   ],
+   "even": false,
+   "material": "body 1",
+   "mirror": "x"
+  },
+  {
+   "name": "nose",
+   "type": "blob",
+   "at": [
+    0,
+    2.11
+   ],
+   "on": "head",
+   "size": [
+    0.2,
+    0.24,
+    0.24
+   ],
+   "out": 0.85,
+   "material": "nose 1"
+  },
+  {
+   "name": "eye",
+   "type": "eye",
+   "at": [
+    0.11,
+    2.22
+   ],
+   "on": "head",
+   "r": 0.095,
+   "pupil": 0.035,
+   "lid": 0.4,
+   "lid_material": "body 1",
+   "out": 0.6,
+   "mirror": "x"
+  },
+  {
+   "name": "mouth",
+   "type": "mouth",
+   "line": [
+    [
+     -0.24,
+     1.98
+    ],
+    [
+     0,
+     2.0
+    ],
+    [
+     0.24,
+     1.98
+    ]
+   ],
+   "open": 0.09,
+   "onto": [
+    "head"
+   ],
+   "deep": 0.06
+  },
+  {
+   "name": "brow",
+   "type": "lock",
+   "on": "head",
+   "line": [
+    [
+     0.02,
+     2.38
+    ],
+    [
+     0.12,
+     2.4
+    ],
+    [
+     0.25,
+     2.36
+    ]
+   ],
+   "fall": [
+    0.0,
+    0.05
+   ],
+   "size": 0.07,
+   "count": 8,
+   "puff": 0.05,
+   "material": "hair 1",
+   "mirror": "x",
+   "flat": 0.0
+  },
+  {
+   "name": "hair",
+   "type": "yarn",
+   "on": "head",
+   "size": 0.065,
+   "long": 0.34,
+   "row": 0.07,
+   "puff": 0.13,
+   "not_at": [
+    [
+     -0.3,
+     0.3,
+     2.04,
+     2.6
+    ],
+    [
+     -0.6,
+     0.6,
+     2.46,
+     2.8
+    ],
+    [
+     -0.26,
+     0.26,
+     1.86,
+     2.0
+    ]
+   ],
+   "material": "hair 1"
+  },
+  {
+   "name": "moustache",
+   "type": "lock",
+   "on": "head",
+   "line": [
+    [
+     0.05,
+     2.06
+    ],
+    [
+     0.15,
+     2.05
+    ],
+    [
+     0.3,
+     2.02
+    ]
+   ],
+   "fall": [
+    0.18,
+    -0.08
+   ],
+   "size": 0.06,
+   "count": 7,
+   "puff": 0.06,
+   "material": "hair 1",
+   "mirror": "x"
+  },
+  {
+   "name": "hat",
+   "type": "soft",
+   "picture": "hat",
+   "layer": "clothes",
+   "on": "head",
+   "z": [
+    2.2,
+    2.78
+   ],
+   "knit": 30,
+   "brim": 0.2,
+   "material": "hat 1"
+  },
+  {
+   "name": "coat",
+   "type": "garment",
+   "z": [
+    0.73,
+    1.84
+   ],
+   "on": [
+    "trunk"
+   ],
+   "hides": [
+    "trunk"
+   ],
+   "layer": "clothes",
+   "material": "coat 1"
+  },
+  {
+   "name": "sleeve",
+   "type": "limb",
+   "points": [
+    [
+     0.25,
+     0,
+     1.69
+    ],
+    [
+     0.55,
+     0,
+     1.69
+    ],
+    [
+     0.84,
+     0,
+     1.69
+    ]
+   ],
+   "grow": 0.045,
+   "open": true,
+   "cuff": 0.08,
+   "layer": "clothes",
+   "material": "coat 1",
+   "mirror": "x"
+  },
+  {
+   "name": "scarf",
+   "type": "band",
+   "around": 1.78,
+   "wide": 0.16,
+   "thick": 0.08,
+   "knit": 20,
+   "stripes": {
+    "colours": [
+     "scarf 1",
+     "scarf 2"
+    ],
+    "count": 18
+   },
+   "onto": [
+    "trunk",
+    "coat"
+   ],
+   "material": "scarf 1"
+  },
+  {
+   "name": "scarf end",
+   "type": "band",
+   "points": [
+    [
+     0.15,
+     -0.32,
+     1.68
+    ],
+    [
+     0.3,
+     -0.34,
+     1.35
+    ],
+    [
+     0.42,
+     -0.34,
+     1.05
+    ]
+   ],
+   "on": "coat",
+   "seen_from": "front",
+   "wide": 0.22,
+   "thick": 0.05,
+   "fringe": 0.14,
+   "fringe_count": 7,
+   "knit": 8,
+   "stripes": {
+    "colours": [
+     "scarf 1",
+     "scarf 2"
+    ],
+    "count": 14
+   },
+   "material": "scarf 1"
+  },
+  {
+   "name": "button",
+   "type": "button",
+   "at": [
+    0,
+    1.46
+   ],
+   "size": 0.14,
+   "copies": 3,
+   "step": [
+    0,
+    0,
+    -0.24
+   ],
+   "seen_from": "front",
+   "material": "wooden",
+   "onto": [
+    "coat"
+   ]
+  },
+  {
+   "name": "pocket",
+   "type": "patch",
+   "points": [
+    [
+     -0.32,
+     1.17
+    ],
+    [
+     -0.14,
+     1.17
+    ],
+    [
+     -0.14,
+     0.94
+    ],
+    [
+     -0.32,
+     0.94
+    ]
+   ],
+   "seen_from": "front",
+   "material": "coat 1",
+   "stitched": "thread",
+   "onto": [
+    "coat"
+   ]
+  },
+  {
+   "name": "boot",
+   "type": "soft",
+   "picture": "boot",
+   "layer": "clothes",
+   "on": "leg",
+   "ends": "flat top",
+   "z": [
+    0.03,
+    0.59
+   ],
+   "x": [
+    0.08,
+    0.59
+   ],
+   "even": false,
+   "mirror": "x",
+   "hides": [
+    "foot"
+   ],
+   "material": "boot 1"
+  },
+  {
+   "name": "sole",
+   "type": "soft",
+   "picture": "boot",
+   "layer": "clothes",
+   "on": "boot",
+   "z": [
+    0.03,
+    0.11
+   ],
+   "x": [
+    0.06,
+    0.62
+   ],
+   "grow": 0.02,
+   "even": false,
+   "mirror": "x",
+   "material": "sole 1"
+  },
+  {
+   "name": "coat seam",
+   "type": "seam",
+   "onto": [
+    "coat"
+   ],
+   "where": "middle",
+   "seen_from": "front",
+   "material": "thread"
+  },
+  {
+   "name": "head seam",
+   "type": "seam",
+   "onto": [
+    "head"
+   ],
+   "where": "middle",
+   "seen_from": "side",
+   "material": "thread"
+  },
+  {
+   "name": "hem seam",
+   "type": "seam",
+   "onto": [
+    "coat"
+   ],
+   "where": "ring",
+   "at": 0.8,
+   "material": "thread"
+  },
+  {
+   "name": "boot seam",
+   "type": "seam",
+   "onto": [
+    "boot"
+   ],
+   "where": "ring",
+   "at": 0.2,
+   "material": "thread"
+  },
+  {
+   "name": "lantern foot",
+   "type": "soft",
+   "picture": "lantern",
+   "layer": "held",
+   "z": [
+    1.11,
+    1.2
+   ],
+   "x": [
+    -0.97,
+    -0.74
+   ],
+   "material": "lantern 1"
+  },
+  {
+   "name": "lantern glass",
+   "type": "soft",
+   "picture": "lantern",
+   "layer": "held",
+   "z": [
+    1.2,
+    1.42
+   ],
+   "x": [
+    -0.97,
+    -0.74
+   ],
+   "material": "glass"
+  },
+  {
+   "name": "lantern top",
+   "type": "soft",
+   "picture": "lantern",
+   "layer": "held",
+   "z": [
+    1.42,
+    1.56
+   ],
+   "x": [
+    -0.97,
+    -0.74
+   ],
+   "material": "lantern 1"
+  },
+  {
+   "name": "lantern handle",
+   "type": "rope",
+   "layer": "held",
+   "points": [
+    [
+     -0.94,
+     0,
+     1.5
+    ],
+    [
+     -0.95,
+     0,
+     1.62
+    ],
+    [
+     -0.92,
+     0,
+     1.66
+    ],
+    [
+     -0.855,
+     0,
+     1.67
+    ],
+    [
+     -0.79,
+     0,
+     1.66
+    ],
+    [
+     -0.76,
+     0,
+     1.62
+    ],
+    [
+     -0.77,
+     0,
+     1.5
+    ]
+   ],
+   "size": 0.045,
+   "material": "lantern 1"
+  },
+  {
+   "name": "hood",
+   "type": "bag",
+   "rim": [
+    [
+     -0.3,
+     0.0,
+     1.85
+    ],
+    [
+     0.0,
+     -0.05,
+     1.98
+    ],
+    [
+     0.3,
+     0.0,
+     1.85
+    ],
+    [
+     0.3,
+     0.25,
+     1.8
+    ],
+    [
+     0.0,
+     0.32,
+     1.9
+    ],
+    [
+     -0.3,
+     0.25,
+     1.8
+    ]
+   ],
+   "bottom": [
+    0.0,
+    0.45,
+    1.4
+   ],
+   "material": "coat 1",
+   "puff": 0.05
+  }
+ ]
+}
