@@ -314,6 +314,23 @@ def seen(js,D,D_views):
     if len(D_views)>1 and len(s)<len(ASK)-3: o.append('LIST: lines were deleted from "seen". Keep them all and use "count": 0')
     if len(s)<(5 if len(D_views)>1 else 2): o.append(f'LIST: "seen" has only {len(s)} lines. Look again at all the pictures: doors, windows, banners, trim, chimneys, flags, steps, beams, crates')
     return o
+def pokes(js):
+    """walls and beams that come out through the slope of a house roof"""
+    o=[];Q=[p for p in js.get('parts',[]) if isinstance(p,dict)];num=lambda v:isinstance(v,list) and len(v)==2 and all(isinstance(k,(int,float)) for k in v)
+    for g in Q:
+        if g.get('type')!='gable_roof' or not(num(g.get('x')) and num(g.get('y')) and num(g.get('z'))): continue
+        i=0 if g.get('ridge')=='y' else 1;b0,b1=sorted(g['xy'[i]]);e,r=g['z'];m=(b0+b1)/2;at=lambda v:e+(r-e)*max(0,1-abs(v-m)/((b1-b0)/2))
+        for w in Q:
+            if w.get('type')=='walls' and num(w.get('x')) and num(w.get('y')) and num(w.get('z')):
+                a=w['xy'[i]];l=w['yx'[i]];L=g['yx'[i]];top=min(at(a[0]),at(a[1]))
+                if not(l[0]<L[1] and l[1]>L[0] and w['z'][0]<e+.3*(r-e) and a[0]>b0-.05 and a[1]<b1+.05 and w['z'][1]<r): continue
+                if w['z'][1]>top+.04: o.append(f'ROOF: "{w["name"]}" comes out through the slope of "{g["name"]}". At the edge of the wall the roof is only {top:.2f} high: make the top of the wall {top-.03:.2f} (the triangle above it is made by the roof), or raise the roof')
+                for q in Q:
+                    if q.get('type')=='face_beam' and q.get('on')==w['name'] and num(q.get('from')) and num(q.get('to')):
+                        side=q.get('face') in(('left','right') if i==0 else ('front','back'));h=max(q['from'][1],q['to'][1])
+                        lim=top if side else min(at(q[k][0]) for k in('from','to') if q[k][1]>e) if h>e else 9e9
+                        if h+(.4*q.get('size',.1) if isinstance(q.get('size',.1),(int,float)) else 0)>lim+.05: o.append(f'ROOF: the beam "{q["name"]}" comes out through "{g["name"]}": its upper end must stay below {lim-.05:.2f}')
+    return o[:5]
 NEED=dict(shape=.90,view=.84,colour=.75,vcol=.62)
 QUEST=['Is every door, window, banner and beam in the picture also in your model, on the right side of the building?','Is each roof the same KIND of roof as in the picture (triangles on the same sides, ridge running the same way)?','Is every wall and roof made of the same material as in the picture (cream plaster is plaster, tiles are tiles)? Go wall by wall: the middle of a wall and its corner stones are often different','Does everything touch something? Nothing floats, nothing hangs on a roof that belongs on a wall?','Does the back look finished, with everything from the back picture?','If you put the two pictures side by side, would a child say it is the same building?']
 ASK=['base or footing','walls','corner stones or corner posts','timber beams on the walls','doors','windows and slits','roofs, count each one','triangles (gables) on the front, sides and back','trim on the roof edges','chimneys','spikes on the roof','flags','banners','floors, balconies and railings','brackets','battlements','steps','lamps','loose things on the ground']
@@ -322,7 +339,7 @@ def buildc(a):
     if len(a)!=1: raise Stop('Use it like this: ./kit build cottage')
     n=a[0];I=info(n);js=read(n);t=time.time();D,err=assemble(js)
     if not D: raise Stop('Nothing could be built:\n   '+'\n   '.join(err[:12]))
-    R,names,bb=look(I,D);S,todo=judge(I,R,names,bb);ls=seen(js,D,S);picture(I,R,n);wk=I.get('weak',[]);G_=[v for v in S if v not in wk];sh=float(np.mean([S[v][0] for v in G_]));cs=float(np.mean([S[v][1] for v in G_]));lim=lambda v,k:NEED[k]-(.2 if v in wk else 0);sc=round(100*(.6*sh+.4*cs)-2*len(err)-.5*len(ls),1)
+    R,names,bb=look(I,D);S,todo=judge(I,R,names,bb);ls=seen(js,D,S)+pokes(js);picture(I,R,n);wk=I.get('weak',[]);G_=[v for v in S if v not in wk];sh=float(np.mean([S[v][0] for v in G_]));cs=float(np.mean([S[v][1] for v in G_]));lim=lambda v,k:NEED[k]-(.2 if v in wk else 0);sc=round(100*(.6*sh+.4*cs)-2*len(err)-.5*len(ls),1)
     h=sorted(glob.glob(folder(n)+'/history/*.json'));hs=[float(os.path.basename(q).split('_')[1][:-5]) for q in h];best=RV.bestscore(K,n) or (max(hs) if hs else None);k=len(h)+1;os.makedirs(folder(n)+'/history',exist_ok=True);shutil.copy(folder(n)+'/parts.json',f'{folder(n)}/history/{k:03d}_{sc}.json')
     RV.after_build(K,n);say(f'BUILD {k} of {n}: score {sc} out of 100'+('' if best is None else f' (your best {"round" if RV.bestscore(K,n) else "so far"} {best}, last time {hs[-1]})'));say('  outline match: '+', '.join(f'{v} {S[v][0]*100:.0f}%' for v in S)+f'   colour match: {cs*100:.0f}%')
     if best is not None and sc<best-.3: say(f'  This is WORSE than your best ({best}). Undo what you just changed, or run: ./kit undo {n}')
@@ -373,7 +390,13 @@ def undo(a):
     n=a[0];info(n);h=glob.glob(folder(n)+'/history/*.json')
     if not h: raise Stop('Nothing to go back to yet')
     b=max(h,key=lambda q:(float(os.path.basename(q).split('_')[1][:-5]),q));b=RV.best(K,n,b);shutil.copy(b,folder(n)+'/parts.json');say(f'parts.json is back to '+('the best build you chose with your own eyes (not always the highest score)' if RV.on(K,n) else 'your build with the highest score')+f', number {int(os.path.basename(b)[:3])}, score {os.path.basename(b).split("_")[1][:-5]}')
+def piece(a):
+    """quick finish for a thing that will stand in a scene: no jury, two pictures"""
+    n=a[0];h=glob.glob(folder(n)+'/history/*.json');l=folder(n)+'/last.json';l=json.load(open(l)) if os.path.exists(l) else {}
+    if not l.get('passed') and len(h)<4: raise Stop(f'You have done {len(h)} builds and it has not passed yet. Work through the list from ./kit build {n} first (at least 4 builds)')
+    final([n,'--anyway','--quick'])
 def final(a):
+    quick='--quick' in a
     if '--anyway' not in a:
         y=[q.lower() for q in a[1:] if q.lower() in('yes','no')]
         if len(y)!=len(QUEST): raise Stop('Look at compare.png and answer these six questions, in order:\n   '+'\n   '.join(f'{i+1}. {q}' for i,q in enumerate(QUEST))+f'\n   Then run: ./kit final {a[0]} yes yes yes yes yes yes   (put no where the honest answer is no)')
@@ -381,10 +404,10 @@ def final(a):
     n=a[0];I=info(n);js=read(n);D,err=assemble(js);l=folder(n)+'/last.json';l=json.load(open(l)) if os.path.exists(l) else {}
     if err: raise Stop('Some parts are broken. Run ./kit build '+n+' and fix them first')
     if not l.get('passed') and '--anyway' not in a: raise Stop(f'{n} has not passed yet. Run ./kit build {n} and work through the list. If you have done 15 builds and the score has stopped rising, run: ./kit final {n} --anyway')
-    if not l.get('passed'):
+    if not l.get('passed') and not quick:
         h=[float(os.path.basename(q).split('_')[1][:-5]) for q in sorted(glob.glob(folder(n)+'/history/*.json'))];k=len(h);since=k-1-int(np.argmax(h)) if h else 0
         if '--force' not in a and k<14 and not(k>=9 and since>=5): raise Stop(f'You have done {k} builds. --anyway only works after 14 builds, or after 9 if the last 5 did not help. Keep going: the list from ./kit build tells you what to fix')
-    RV.gate(K,n,'--anyway' in a)
+    if not quick: RV.gate(K,n,'--anyway' in a)
     G={}
     for ps in D.values():
         for P in ps:
@@ -397,7 +420,8 @@ def final(a):
         o=m.make()
         if o is None or m.n in('Cloth','Leaf'): continue
         b=bmesh.new();b.from_mesh(o.data);bmesh.ops.recalc_face_normals(b,faces=b.faces);b.to_mesh(o.data);b.free()
-    import scene;W,Dp,H=I['width'],I['depth'],I['height'];ds=2.05*max(H,math.hypot(W,Dp)*.92);opt=lambda k,d:type(d)(a[a.index(k)+1]) if k in a else d;say('rendering. This takes a few minutes');scene.run(['match','hero','right','back','game','blend'],opt if 'spp' in a else (lambda k,d:40 if k=='spp' else d),ENV+'/',n,(0,0,H*.47),ds)
+    import scene;W,Dp,H=I['width'],I['depth'],I['height'];ds=2.05*max(H,math.hypot(W,Dp)*.92);opt=lambda k,d:type(d)(a[a.index(k)+1]) if k in a else d;say('rendering. This takes a few minutes');scene.run(['match','hero','right','back','game','blend'] if not quick else ['hero','back','blend'],opt if 'spp' in a else (lambda k,d:(16 if quick else 40) if k=='spp' else .6 if quick and k=='size' else d),ENV+'/',n,(0,0,H*.47),ds)
+    if quick: subprocess.run(['magick',f'{ENV}/out/{n}/hero.png',f'{ENV}/out/{n}/back.png','+append','-quality','88',f'{ENV}/out/{n}/{n}-final.jpg'],check=True);say(f'faces: {sum(len(m.F) for m in G.values()):,}');say(f'DONE. Look at environment/out/{n}/{n}-final.jpg');return
     o=f'{ENV}/out/{n}';ref=f'{ENV}/refs/{n}.png';T=[ref] if os.path.exists(ref) else [];T+=[f'{o}/{k}.png' for k in('match','hero','right','back','game')];lb=(['painting'] if len(T)==6 else [])+['same angle','front left','front right','back','in the game']
     cmd=['magick','montage','-font',FONT,'-pointsize','18'];[cmd.extend(['-label',b,t]) for b,t in zip(lb,T)];subprocess.run(cmd+['-tile','3x','-geometry','620x560+6+6',f'{o}/{n}-final.jpg'],check=True);say(f'faces: {sum(len(m.F) for m in G.values()):,}');say(f'DONE. Show the user: environment/out/{n}/{n}-final.jpg');say(f'the 3D file is environment/out/{n}/{n}.blend')
 def partc(a):
@@ -418,12 +442,12 @@ def fakesheet(a):
     for i,(d,up) in enumerate((((0,-1,0),'Y'),((1,0,0),'Y'),((0,1,0),'Y'),((0,0,1),'Y'))):
         co.location=Vector(d)*s*3;co.rotation_euler=Vector(d).to_track_quat('Z','Y').to_euler() if i<3 else (0,0,0);S.render.filepath=f'{a[1]}.{i}.png';bpy.ops.render.render(write_still=True);q.append(S.render.filepath)
     subprocess.run(['magick','montage',*q,'-tile','2x2','-geometry','+0+0','-background','#d9d9d9',a[1]],check=True);[os.remove(k) for k in q];say('sheet written',a[1])
-CMD=dict(part=partc,new=new,flip=flipv,zoom=zoom,extra=extra,colour=colour,build=buildc,undo=undo,final=final,partsdoc=partsdoc,fakesheet=fakesheet);CMD.update({k:(lambda a,g=g:g(K,a)) for k,g in RV.CMDS.items()})
+CMD=dict(part=partc,new=new,flip=flipv,zoom=zoom,extra=extra,colour=colour,build=buildc,undo=undo,final=final,piece=piece,partsdoc=partsdoc,fakesheet=fakesheet);CMD.update({k:(lambda a,g=g:g(K,a)) for k,g in RV.CMDS.items()})
 if __name__=='__main__':
     try:
         if not A or A[0] not in CMD: raise Stop('Commands: ./kit new | extra | flip | zoom | colour | part | build | review | judge | judged | fault | refault | check | fixed | leave | clean | pick | undo | final   (see INSTRUCTIONS.md)')
-        if A[0] in('build','final','partsdoc','review','check','pick','judge','judged'): bpy.ops.wm.read_factory_settings(use_empty=True)
-        if A[0] in('build','undo','final',*RV.CMDS) and len(A)<2: raise Stop(f'Say which building: ./kit {A[0]} cottage')
+        if A[0] in('build','final','piece','partsdoc','review','check','pick','judge','judged'): bpy.ops.wm.read_factory_settings(use_empty=True)
+        if A[0] in('build','undo','final','piece',*RV.CMDS) and len(A)<2: raise Stop(f'Say which building: ./kit {A[0]} cottage')
         CMD[A[0]](A[1:])
     except Stop as e: say('STOP:',e)
     except Exception:

@@ -13,3 +13,7 @@ figures/easy/viewer/data/
 **/work/*/history/
 heroes/mpfb/
 heroes/people/
+
+scene/work/
+scene/viewer/list.local.json
+**/shots_*/

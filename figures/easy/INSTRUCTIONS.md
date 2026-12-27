@@ -97,13 +97,18 @@ then look at `work/NAME/look-body.jpg`.
 
 ## Step 7. Hair, if there is any
 
-- `yarn` covers everything where the head picture shows hair: head, sides, back **and beard**, all with one part. The kit keeps the face free by itself. Use `not_at` only for the small boxes where a `lock` lies (eyebrows, moustache). Never put the chin or the beard in `not_at`.
+- `beard` is for a full beard. Zoom into the dressed picture and read heights: where the threads start (`edge`) and where they end (`tips`), first at the middle of the chin, then going round to the ear. A real beard is a thick mass of short threads that lie over each other like roof tiles: give `long` (the length of one thread, 0.15 to 0.2) and 5 or 6 `rows`, and let the tips hang over the scarf or collar if they do so in the picture.
+- `yarn` is the hair on the head, sides and back. If there is a `beard` part, give it `"beard": false`. If the face is bare up to a seam or the ears, say where the hair begins with `behind` (a line read in the side picture) and give `z`. `sweep` makes the threads lean backwards. A short stubbly beard can stay part of `yarn`: then leave `"beard"` out. Use `not_at` only for the small boxes where a `lock` lies.
 - `lock` is a bundle of threads side by side: one eyebrow, **half a moustache**, a fringe. Use `"mirror": "x"`. Look at the head picture: a moustache lies between nose and mouth and is easy to forget.
 
 ```
 {"name": "hair", "type": "yarn", "on": "head", "size": 0.06, "long": 0.3, "row": 0.085, "puff": 0.13, "not_at": [[-0.3, 0.3, 2.04, 2.6]], "material": "hair 1"},
-{"name": "moustache", "type": "lock", "on": "head", "line": [[0.05, 2.06], [0.15, 2.05], [0.27, 2.02]], "fall": [0.18, -0.08], "size": 0.06, "count": 7, "puff": 0.06, "material": "hair 1", "mirror": "x"}
+{"name": "beard", "type": "beard", "on": "head", "size": 0.055, "edge": [1.885, 1.945, 2.03, 2.09], "tips": [1.52, 1.55, 1.66, 1.80], "round": 100, "long": 0.19, "rows": 6, "tuck": 0.5, "loose": 0.4, "puff": [0.10, 0.085, 0.05, 0.02], "material": "hair 1"},
+{"name": "moustache", "type": "lock", "on": "head", "line": [[0.01, 2.01], [0.17, 2.045], [0.31, 2.045]], "fall": [0.03, -0.13], "fall_end": [0.16, -0.16], "size": 0.06, "count": 10, "overlap": 1, "puff": 0.03, "material": "hair 1", "mirror": "x"}
 ```
+
+- The moustache ends just above the mouth and the beard starts just below it: the opening of the mouth stays free, and no bare skin shows between them. Give the `mouth` a `lip` of about 0.045 for that.
+- If the hair stands off the head at the sides in the front picture, use `flare` (0.4) on `yarn`. If the threads in the picture are not combed, use `loose` (0.3 to 0.5).
 
 - Hair is on the head: `"on": "head"`.
 
@@ -117,8 +122,8 @@ Work from the inside to the outside: boots, coat, sleeves, hood or collar, scarf
 
 | Piece | Use |
 |---|---|
-| hat | `soft`, `"picture": "hat"`, `"layer": "clothes"`, `"on": "head"`. For wool `knit` (count the stitches you see from the front and double that), for a turned-up edge `brim` (its height) |
-| boot, shoe | `soft`, `"picture": "boot"`, `"layer": "clothes"`, `"on": "leg"`, `"ends": "flat top"`, `"even": false`, `"mirror": "x"`, `"hides": ["foot"]`. The sole is a second `soft`, low and a little bigger (`grow`), `"on": "boot"` |
+| hat | `soft`, `"picture": "hat"`, `"layer": "clothes"`, `"on": "head"`. For wool `knit` (count the stitches you see from the front and double that), with `"rib": true` if there are grooves between the columns of stitches; for a turned-up edge `brim` (its height) |
+| boot, shoe | `boot`, `"picture": "boot"`, `"on": "leg"`, `"even": false`, `"mirror": "x"`, `"hides": ["foot"]`. It has its own sole. If the toes point outward in the dressed front picture: `turn` (degrees), and `toe` for a big round toe. If its size is then wrong: `scale` |
 | coat, dress, shirt | `garment` with only `z` (hem to neck, read from the dressed front grid), `"on": ["trunk"]`, `"hides": ["trunk"]` and a material. The kit finds the armpits, leaves the sleeves out and makes the neck hole. Give `x`, `skip_front` or `top` only if that went wrong |
 | sleeve, trouser leg | `limb`, the same points as the arm or leg, `"grow": 0.045`, `"open": true`, `"layer": "clothes"` |
 | hood, pouch | `bag`. `rim` goes round the opening: for a hood lying on the back, start beside the neck, go round behind the neck and back to the front. `bottom` is its lowest tip in the back picture. `stitched` for a line of stitches |
@@ -126,7 +131,7 @@ Work from the inside to the outside: boots, coat, sleeves, hood or collar, scarf
 | pocket, collar flap, badge | `patch` |
 | buttons | `button`, with `copies` and `step` |
 | stitches | `seam` |
-| a thing in the hand | parts with `"layer": "held"`. If it has its own picture, the kit already put it at the hand in **T pose**, and its grid has the numbers. It moves with the arm. Build round things as two to four `soft` slices from that picture, one above the other, each with its own `z` and material (foot, glass, lid), then the handle as a `rope`. `x` keeps the handle out of the measuring. `held` is a layer, not a type of part |
+| a thing in the hand | parts with `"layer": "held"`. If it has its own picture, the kit already put it at the hand in **T pose**, and its grid has the numbers. It moves with the arm, and if it does not touch the hand yet, the kit hangs its highest point in the palm. Give the holding hand its own `hand` part with `"curl": 0.85`. Build round things as two to four `soft` slices from that picture, one above the other, each with its own `z` and material (foot, glass, lid), then the handle as a `rope`. `x` keeps the handle out of the measuring. `held` is a layer, not a type of part |
 
 Add about three parts, build, look, fix. Then three more. Look closely with `./kit shots NAME dressed 700`.
 
@@ -175,6 +180,7 @@ Look at `work/NAME/poses.jpg`: normal, T pose, A pose, and A pose from behind. H
 - Leaving test parts in the list. Take out what did not work.
 - The top of a found coat includes its hood or collar. The coat itself ends at the neck.
 - Forgetting the moustache, the soles or the second colour of a stripe.
+- A head that is smaller than in the dressed picture. Zoom into the dressed front picture and compare its width at the cheeks with yours; correct it with `scale`, and lean it with `tilt` if the forehead slopes back in the side picture.
 - Making things too thin. Measure the width of a scarf, a thread or a brow in the grid.
 - Eyes that look angry by mistake: `lid_tilt` lifts the outer end. Compare the look of the face with the picture.
 - Putting a hat too low, so that it covers the eyebrows. Compare the hat's lower edge in the dressed front picture.

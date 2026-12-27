@@ -34,6 +34,11 @@ Which one is which: `stone` cream blocks, `greystone` darker blocks, `mossstone`
 - `round_deck` A round plank floor.
 - `beam` A straight piece of timber (or stone) between two points: posts, rails, braces, crane arms.
 - `shape` A solid of ANY outline, for things no other part can make: a carved bracket, a curved beam, a dragon head, a sign board.
+- `hull` A closed body with a slanted or stepped outline: car, truck cab, boat, plane, machine.
+- `tube` A bent pipe or stem through a list of points [x, y, z]: cactus arm, bumper, handle, pipe, hose, horn, segmented palm trunk.
+- `dish` A shallow round bowl that looks in any direction: antenna dish, lamp shade, shield, plate.
+- `fronds` A crown of big single leaves that arch out from one point: palm, fern, banana plant, agave.
+- `open_box` A box of boards that is OPEN at the top, with a floor inside: the bed of a cart, a trough, an open crate, a stall counter.
 - `block` A plain box: crate, plinth, ledge, stone slab, band around a wall.
 - `steps` Stairs.
 - `chimney` A chimney.

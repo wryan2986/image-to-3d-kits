@@ -53,7 +53,7 @@ def own(js):
 MATS={}
 def materials():
     def s(name,rough,metal=0.,**k):
-        if STYLE=='clean': k=dict(k,gstr=0.,bump=0.,moss=0.,dirt=0.);rough=max(rough,.55) if not metal else rough
+        if STYLE=='clean': k=dict(k,gstr=0.,bump=0.,moss=0.,dirt=0.,blots=.12);rough=max(rough,.55) if not metal else rough
         return kit.surf(name,rough,metal,**k)
     MATS.clear()
     MATS.update(Stone=s('Stone',.82,grain=14,gstr=.30,bump=.45,moss=.8),Rock=s('Rock',.88,grain=6,gstr=.5,bump=.8,moss=.5,dist=.05),Plaster=s('Plaster',.92,grain=9,gstr=.18,bump=.25,dirt=.7),Slate=s('SlateRoof',.60,grain=22,gstr=.35,bump=.35,moss=.4,dirt=.7),Mortar=s('Mortar',.95,dirt=.8),Wood=s('Wood',.62,grain=5,gstr=.55,bump=.5,streak=(9,9,1.1)),Gold=s('Gold',.32,1.,grain=9,gstr=.18,bump=.12,dirt=.7,spec=.5),Iron=s('Iron',.42,.85,grain=16,gstr=.35,bump=.35),Cloth=s('Cloth',.88,grain=120,gstr=.15,bump=.25,dirt=.45,sheen=.08,dist=.004),Glass=s('Glass',.12,0,dirt=.2,spec=.8),Leaf=s('Leaf',.75,grain=30,gstr=.3,bump=.2,dirt=.7),Straw=s('Straw',.92,grain=26,gstr=.7,bump=.8,dirt=.9,streak=(14,14,1.5)))
@@ -374,6 +374,58 @@ def block(P,d):
         slab(P,ident,(x[0]+.02,y[0]+.02,z[0]),(x[1]-.02,y[1]-.02,z[1]-.01),m,.01)
     else: slab(P,ident,(x[0],y[0],z[0]),(x[1],y[1],z[1]),m,.02)
     V,F=box((x[0],y[0],z[0]),(x[1],y[1],z[1]),.002);P.surf(V,F)
+def solid(P,m,V,F,c=None): P.m(m).add(V,F,col(m,True) if c is None else c);P.surf(V,F)
+def hull(P,d):
+    """body of a car, boat, plane, machine: an outline seen from the side, narrower or wider with the height"""
+    q=outline_ok(d['points']);z=q[:,1];lo,hi=z.min(),z.max();W=sorted([[float(a),float(b)] for a,b in d['widths']]) if d['widths'] else [[lo,d['width']],[hi,d['width']]];cx=d['middle'];n=len(q)
+    if d['widths']: # extra points where the width changes its slope
+        o=[]
+        for i in range(n):
+            a,b=q[i],q[(i+1)%n];o.append(a);ks=sorted([(w[0]-a[1])/(b[1]-a[1]) for w in W if min(a[1],b[1])+1e-4<w[0]<max(a[1],b[1])-1e-4]) if abs(b[1]-a[1])>1e-6 else [];o+=[a+(b-a)*k for k in ks]
+        q=np.array(o);n=len(q)
+    h=np.interp(q[:,1],[w[0] for w in W],[w[1] for w in W])/2;V=np.r_[np.c_[cx-h,q],np.c_[cx+h,q]]
+    import mathutils
+    T=mathutils.geometry.tessellate_polygon([[mathutils.Vector((0,a,b)) for a,b in q]]);ar=sum(q[i-1][0]*q[i][1]-q[i][0]*q[i-1][1] for i in range(n));F=[]
+    for t in T:
+        a,b,c=[q[i] for i in t];t=t if ((b-a)[0]*(c-a)[1]-(b-a)[1]*(c-a)[0])*1>0 else t[::-1];F+=[tuple(i+n for i in t),tuple(t[::-1])]
+    F+=[(i,(i+1)%n,(i+1)%n+n,i+n) if ar>0 else (i+n,(i+1)%n+n,(i+1)%n,i) for i in range(n)];solid(P,d['material'],V,F)
+def tube_part(P,d):
+    """bent pipe with any number of sides, closed and rounded at its ends"""
+    p=np.array(d['points'],float);k=int(d['sides']);Q=kit.catmull(p,np.linspace(0,1,1+int(d['bends'])*(len(p)-1))) if d['round'] and len(p)>2 else p;R=np.array(d['r'] if isinstance(d['r'],list) else [d['r']]*2,float);le=np.r_[0,np.cumsum(np.linalg.norm(np.diff(Q,axis=0),axis=1))];r=np.interp(le/le[-1],np.linspace(0,1,len(R)),R);t0,t1=norm(Q[1]-Q[0]),norm(Q[-1]-Q[-2])
+    if d['ends']=='dome': Q=np.r_[[Q[0]-t0*r[0]*.45],Q,[Q[-1]+t1*r[-1]*.45]];r=np.r_[r[0]*.55,r,r[-1]*.55]
+    T=np.gradient(Q,axis=0);T/=np.linalg.norm(T,axis=1)[:,None];u=norm(np.cross(T[0],[0,1.,0] if abs(T[0][1])<.8 else [1.,0,0]));V=[]
+    for i in range(len(Q)):
+        u=norm(u-T[i]*(u@T[i]));v=np.cross(T[i],u);b=1/max(.6,abs(T[i]@norm(Q[min(i+1,len(Q)-1)]-Q[max(i-1,0)])));V+=[Q[i]+(u*math.cos(a)+v*math.sin(a))*r[i]*b for a in (np.arange(k)+.5)*2*math.pi/k]
+    n=len(Q);F=[(i*k+j,i*k+(j+1)%k,(i+1)*k+(j+1)%k,(i+1)*k+j) for i in range(n-1) for j in range(k)]+[tuple(range(k))[::-1],tuple(range((n-1)*k,n*k))];solid(P,d['material'],np.array(V),F)
+def dish(P,d):
+    """shallow bowl that looks in any direction: antenna, lamp shade, shield, plate"""
+    c=np.array(d['at'],float);n=norm(np.array(d['towards'],float));R=d['r'];dp=d['depth'] or R*.32;k=int(d['sides']);u=norm(np.cross(n,[0,0,1.] if abs(n[2])<.95 else [0,1.,0]));v=np.cross(n,u);t=max(.02,R*.05);rs=np.linspace(0,1,6)[1:];V=[c-n*dp]+[c-n*dp*(1-q*q)+(u*math.cos(a)+v*math.sin(a))*R*q for q in rs for a in np.arange(k)*2*math.pi/k];m=len(V);V=np.array(V);V=np.r_[V,V-n*t];F=[(0,1+j,1+(j+1)%k) for j in range(k)]+[(1+i*k+j,1+(i+1)*k+j,1+(i+1)*k+(j+1)%k,1+i*k+(j+1)%k) for i in range(4) for j in range(k)];G=[tuple(i+m for i in f[::-1]) for f in F]
+    s_=np.cross(V[F[0][1]]-V[0],V[F[0][2]]-V[0])@n
+    if s_<0: F,G=[f[::-1] for f in F],[f[::-1] for f in G]
+    e=1+4*k;H=[(e+j,e+m+j,e+m+(j+1)%k,e+(j+1)%k) for j in range(k)];H=H if s_>0 else [f[::-1] for f in H];solid(P,d['material'],V,F+G+H)
+    if d['arm']: tube(P.m(d['arm']),[c-n*dp*.9,c+n*R*.75],R*.05,col(d['arm'],True),8);ball(P.m(d['arm']),c+n*R*.78,R*.12,col(d['arm'],True),10)
+def fronds(P,d):
+    """crown of big single leaves: palm, fern, banana, agave"""
+    c=np.array(d['at'],float);L=d['length'];n=int(d['count']);W=d['wide'] or L*.32;up,dr=d['rise'],d['droop'];m=d['material'];sh=np.array([.30,.85,1.,.88,.60,.03]);s_=np.linspace(0,1,6)
+    for i in range(n):
+        a=2*math.pi*(i+.25)/n+(.12*math.sin(i*2.7));k=1+.07*math.sin(i*4.1);o=np.array([math.sin(a),-math.cos(a),0]);w=np.array([math.cos(a),math.sin(a),0]);x=L*k*(s_-.12*s_**3);z=L*k*(up*1.6*s_-(up*1.6+dr)*s_**2);M=[c+o*x[j]+[0,0,z[j]] for j in range(6)];V=[]
+        for j in range(6): h=W/2*sh[j];V+=[M[j]-w*h-[0,0,h*.55],M[j],M[j]+w*h-[0,0,h*.55]]
+        V=np.array(V);t=max(.01,W*.05);V=np.r_[V,V-[0,0,t]];F=[]
+        for j in range(5):
+            for q in(0,1): b=3*j+q;F+=[(b,b+3,b+4,b+1),(b+18,b+19,b+22,b+21)]
+            F+=[(3*j,3*j+18,3*j+21,3*j+3),(3*j+2,3*j+5,3*j+23,3*j+20)]
+        F+=[(0,1,19,18),(1,2,20,19)];cc=PAL[m][1];solid(P,m,V,F,np.array(cc[i%len(cc)]))
+def open_box(P,d):
+    """bed of a cart, trough, open crate, coffin, boat-like tub"""
+    x,y,z=d['x'],d['y'],d['z'];t=d['thick'];m=d['material'];n=max(1,int(d['boards']));fl=d['flare'];fz=z[0]+d['floor_height'];fh=d['front_height'];bh=d['back_height']
+    nb=max(2,int(round((y[1]-y[0])/.32)))
+    for i in range(nb): a,b=[y[0]+t*.5+(y[1]-y[0]-t)*k/nb for k in(i,i+1)];slab(P,ident,(x[0]+t*.5,a+.004,fz),(x[1]-t*.5,b-.004,fz+t),m,.01)
+    def side(p0,p1,nx,ny,h):
+        if h<=0: return
+        k=max(1,int(round(n*h/(z[1]-z[0]))));L=math.hypot(p1[0]-p0[0],p1[1]-p0[1]);ux,uy=(p1[0]-p0[0])/L,(p1[1]-p0[1])/L
+        for i in range(k):
+            a,b=z[0]+h*i/k,z[0]+h*(i+1)/k;f=lambda q:np.c_[p0[0]+ux*q[:,0]+nx*(q[:,2]+fl*(q[:,1]-z[0])/(z[1]-z[0])),p0[1]+uy*q[:,0]+ny*(q[:,2]+fl*(q[:,1]-z[0])/(z[1]-z[0])),q[:,1]];slab(P,f,(-fl*b/(z[1]),a+.004,-t),(L+fl*b/(z[1]),b-.004,0),m,.012)
+    H=z[1]-z[0];side((x[0],y[0]),(x[1],y[0]),0,-1,H if fh is None else fh);side((x[1],y[1]),(x[0],y[1]),0,1,H if bh is None else bh);side((x[1],y[0]),(x[1],y[1]),1,0,H);side((x[0],y[1]),(x[0],y[0]),-1,0,H)
 def steps(P,d):
     x,y,z,n,t=d['x'],d['y'],d['z'],d['n'],d['high'];m=d['material']
     for i in range(n):
@@ -518,6 +570,21 @@ def stakes(P,d):
             for sd in(1,-1): V,F=box((-.012,h-.045,.47*w*sd-(.012 if sd<0 else 0)),(l+.012,h+.045,.47*w*sd+(.028 if sd>0 else -.016)),.004);B.add(f(V),F,bc);ball(B,f(np.array([[0,h,sd*(.47*w+.026)]]))[0],.020+.02*w,lin('#8C8C90'),8)
 def wheel(P,d):
     c,r,w,m=np.array(d['at'],float),d['r'],d['width'],d['material'];ax=np.array([1.,0,0]) if d['axis']=='x' else np.array([0,1.,0]);u=np.cross(ax,[0,0,1.]);t=np.linspace(0,2*math.pi,48,endpoint=False);R=lambda a,q,o:c+u*math.cos(a)*q+np.array([0,0,1.])*math.sin(a)*q+ax*o
+    if d['disc'] and not d['paddles']: # tyre with a full disc inside, as on a car
+        k=int(d['sides']);t=(np.arange(k)+.5)*2*math.pi/k;ty=d['tyre'] or m;q=r*d['disc'];n=k;g=w*.10
+        def lat(rs,os,mt):
+            V=np.concatenate([[R(a,x,o) for a in t] for x,o in zip(rs,os)]);l=len(rs);F=[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(l-1) for j in range(n)]+[tuple(range(n))[::-1],tuple(range((l-1)*n,l*n))];V=np.array(V)
+            if np.cross(V[F[0][1]]-V[F[0][0]],V[F[0][3]]-V[F[0][0]])@(V[F[0][0]]-c)<0 and rs[0]<rs[1]: F=[f[::-1] for f in F]
+            solid(P,mt,V,F)
+        lat([r*.86,r,r,r*.86],[-w/2,-w/2+g,w/2-g,w/2],ty);lat([q*.94,q,q,q*.94],[-w/2-w*.05,-w/2+.01,w/2-.01,w/2+w*.05],m)
+        if d['hub']: lat([q*.35,q*.4,q*.4,q*.35],[-w/2-w*.10,-w/2,w/2,w/2+w*.10],d['hub'])
+        return
+    if not d['paddles'] and (d['tyre'] or d['rim']): # a cart wheel: solid ring of wood, tyre round it, round hub
+        ri=r*(1-(d['rim'] or .16));A_=lambda a,q,o:np.array([R(k,q,o) for k in a]);t=np.linspace(0,2*math.pi,56,endpoint=False);n=len(t)
+        def band(q0,q1,h_,mt): V=np.concatenate([A_(t,q0,-h_),A_(t,q1,-h_),A_(t,q1,h_),A_(t,q0,h_)]);P.m(mt).add(V,[(i*n+j,i*n+(j+1)%n,((i+1)%4)*n+(j+1)%n,((i+1)%4)*n+j) for i in range(4) for j in range(n)],col(mt,True));P.surf(V,[(i*n+j,i*n+(j+1)%n,((i+1)%4)*n+(j+1)%n,((i+1)%4)*n+j) for i in range(4) for j in range(n)])
+        ty=r*.05 if d['tyre'] else 0;band(ri,r-ty,w/2,m)
+        if ty: band(r-ty,r,w/2+.004,d['tyre'])
+        [beam(P,{'from':R(a,r*.1,0),'to':R(a,ri+.01,0),'size':(max(.03,r*.11),max(.03,w*.55)),'material':m}) for a in np.linspace(0,2*math.pi,d['spokes'],endpoint=False)+.2];hb=d['hub'] or m;tube(P.m(m),[c-ax*(w/2+.03),c+ax*(w/2+.03)],r*.2,col(m,True),20);tube(P.m(hb),[c-ax*(w/2+.07),c+ax*(w/2+.07)],r*.11,col(hb,True),16);return
     for o in((-w/2,w/2) if w>.15 else (0,)): tube(P.m(m),[R(a,r*.95,o) for a in t],r*.05+.015,col(m,True),8,True);tube(P.m(m),[R(a,r*.62,o) for a in t],r*.03+.01,col(m,True),8,True) if r>.5 else None;[beam(P,{'from':R(a,0,o),'to':R(a,r*.93,o),'size':r*.07+.02,'material':m}) for a in np.linspace(0,2*math.pi,d['spokes'],endpoint=False)]
     if d['paddles']:
         for a in np.linspace(0,2*math.pi,d['paddles'],endpoint=False): beam(P,{'from':R(a,r*.95,-w/2),'to':R(a,r*.95,w/2),'size':(r*.14,.05),'material':m})
@@ -529,7 +596,7 @@ def cannon(P,d):
     f=np.array([*a,0]);b=np.array(d['at'],float)
     for q in(-1,1):
         p=b+s*q*r*1.45;beam(P,{'from':p-f*L*.42+[0,0,L*.16],'to':p+f*L*.30+[0,0,L*.16],'size':(L*.09,L*.20),'material':'wood'})
-        for k in(-.30,.22): wheel(P,dict(at=p+f*L*k+s*q*L*.08+[0,0,L*.12],r=L*.12,width=.06,material='darkwood',axis='x' if abs(a[1]) else 'y',spokes=4,paddles=0))
+        for k in(-.30,.22): wheel(P,dict(at=p+f*L*k+s*q*L*.08+[0,0,L*.12],r=L*.12,width=.06,material='darkwood',axis='x' if abs(a[1]) else 'y',spokes=4,paddles=0,tyre=None,rim=0,hub=None))
 def ballista(P,d):
     a=AIM[d['aim']];L=d['length'];b=np.array(d['at'],float);f=np.array([*a,0]);s=np.array([-a[1],a[0],0]);h=L*.42;B=lambda p,q,k,m='wood':beam(P,{'from':p,'to':q,'size':k*L,'material':m});Z=lambda z:np.array([0,0,z])
     for q in(-1,1): B(b+s*q*L*.22,b+Z(h),.07);B(b+f*L*.22*q,b+Z(h),.07)
@@ -640,6 +707,12 @@ def window(P,d,f):
                 if ok.sum()>2: tube(P.m('iron'),f(np.c_[x[ok],t[ok],np.full(ok.sum(),.02)])[[0,-1]],.008,col('iron',True),5)
     elif d['bars']=='cross': slab(P,f,(-.02,0,0),(.02,h,.045),'wood',.006);slab(P,f,(-w/2,h*.5-.02,0),(w/2,h*.5+.02,.045),'wood',.006)
     if d['frame']: surround(P,f,w,h,a,d['frame'],d['frame_width'])
+    if d['shutters']:
+        sm=d['shutters'];sw=w*.48;e=d['frame_width']+.015 if d['frame'] else .02;nb=max(2,int(round(sw/.12)))
+        for g in(-1,1):
+            c=g*(w/2+e+sw/2)
+            for i in range(nb): u=c-sw/2+sw*i/nb;slab(P,f,(u+.003,.01,0),(u+sw/nb-.003,h-.01,.05),sm,.008)
+            for v in(.18,.82): slab(P,f,(c-sw/2+.01,h*v-.035,.05),(c+sw/2-.01,h*v+.035,.075),sm,.008)
 def banner(P,d,f):
     w,h=d['size'];m=d['material'];st=d['end'];nu,nv=22,40;U,W=np.meshgrid(np.linspace(-1,1,nu),np.linspace(0,1,nv));lo=dict(point=lambda a:h*(1-.30*np.abs(a)),swallow=lambda a:h*(1-.20*(1-np.abs(a))),flat=lambda a:h+0*a)[st];y=lambda a,t:.05+.022*np.sin(a*5)*t;V=np.stack([U*w/2,h-W*lo(U),y(U,W)],-1).reshape(-1,3);P.m(m).add(f(V),[(i*nu+j,(i+1)*nu+j,(i+1)*nu+j+1,i*nu+j+1) for i in range(nv-1) for j in range(nu-1)],col(m,True))
     e=np.array([(-1,t) for t in np.linspace(0,1,16)]+[(a,1) for a in np.linspace(-1,1,23)[1:-1]]+[(1,t) for t in np.linspace(1,0,16)]);tr=d['trim'];rod=tr or 'wood';g=col(rod,True)
@@ -695,6 +768,11 @@ reg('deck',deck,'A flat plank floor. z is the height of the top surface.',dict(x
 reg('round_deck',round_deck,'A round plank floor. z is the height of the top surface.',dict(at=P2,r=NUM,z=NUM),dict(thick=(NUM,.10),material=(MATN,'wood')))
 reg('beam',beam,'A straight piece of timber (or stone) between two points: posts, rails, braces, crane arms. pointed true sharpens the "to" end, for gate posts and stakes.',{'from':P3,'to':P3,'size':'size'},dict(pointed=('yes/no',False),material=(MATN,'wood')))
 reg('shape',shape,'A solid of ANY outline, for things no other part can make: a carved bracket, a curved beam, a dragon head, a sign board. points go round the outline in order. seen_from front: points are [x, z] and between is [y, y]. side: points are [y, z] and between is [x, x]. top: points are [x, y] and between is [z, z]. round true makes a smooth curve through the points.',dict(points='flat',between=R2,seen_from=one('front','side','top'),material=MATN),dict(round=('yes/no',False)))
+reg('hull',hull,'A closed body with a slanted or stepped outline: car, truck cab, boat, plane, machine. points is its outline seen from the side, [y, z] in order (front = small y). width is how wide it is; if it is narrower at the top, give widths instead: [[height, width], ...]. Slanted windows on it: cutout with \"on\" this hull.',dict(points='flat',material=MATN),dict(width=(NUM,1.),widths=('profile',None),middle=(NUM,0)))
+reg('tube',tube_part,'A bent pipe or stem through a list of points [x, y, z]: cactus arm, bumper, handle, pipe, hose, horn, segmented palm trunk. r is one thickness or a list along its length ([0.2, 0.15] or bulges [0.2, 0.17, 0.2, 0.16]). sides 6 to 8 with bends 1 looks low-poly, sides 16 with bends 6 smooth. round false keeps sharp bends. ends: dome or flat.',dict(points=PTS,r='radii',material=MATN),dict(sides=('count',12),bends=('count',5),round=('yes/no',True),ends=(one('dome','flat'),'dome')))
+reg('dish',dish,'A shallow round bowl that looks in any direction: antenna dish, lamp shade, shield, plate. at is the middle of its rim, towards the direction it opens to, as [x, y, z] (up to the front: [0, -1, 1]). arm is the material of a rod with a knob in the middle.',dict(at=P3,r=NUM,towards=P3,material=MATN),dict(depth=(NUM,None),arm=(MATN,None),sides=('count',20)))
+reg('fronds',fronds,'A crown of big single leaves that arch out from one point: palm, fern, banana plant, agave. at is the point where they meet. length of one leaf, wide its width. rise is how far the leaves go up first (0 to 0.6), droop how far the tips hang below the middle (0 to 1), both as parts of the length. Give the material two or three greens, the leaves take turns. Not leaves: those are bushy clumps.',dict(at=P3,length=NUM,material=MATN),dict(count=('count',7),wide=(NUM,None),rise=(NUM,.3),droop=(NUM,.4)))
+reg('open_box',open_box,'A box of boards that is OPEN at the top, with a floor inside: the bed of a cart, a trough, an open crate, a stall counter. Never use walls or block for these: they are closed on top. front_height and back_height are measured from the bottom of the box (not from the ground); 0 leaves that side open. boards is the number of boards one above the other. flare leans the sides outwards.',dict(x=R2,y=R2,z=R2,material=MATN),dict(boards=('count',3),thick=(NUM,.08),floor_height=(NUM,.0),front_height=(NUM,None),back_height=(NUM,None),flare=(NUM,0)))
 reg('block',block,'A plain box: crate, plinth, ledge, stone slab, band around a wall. stones true shows single stones: use it for the stone foot of a building.',dict(x=R2,y=R2,z=R2,material=MATN),dict(stones=('yes/no',False)))
 reg('steps',steps,'Stairs. high says which side is the top.',dict(x=R2,y=R2,z=R2,n='count',high=one('front','back','left','right')),dict(material=(MATN,'stone')))
 reg('chimney',chimney,'A chimney. at is its middle, size is [width, depth].',dict(at=P2,size=P2,z=R2),dict(material=(MATN,'stone')))
@@ -718,14 +796,14 @@ reg('rocks',rocks,'A heap of rocks filling the box x, y, z, highest in the middl
 reg('gate',gate,'A gate or double door that stands by itself in a fence: upright boards with iron straps, seen from both sides. at is the middle of its bottom, size is [width, height] of the opening. posts gives it a post on each side.',dict(at=P3,size=P2),dict(toward=(one('front','back','left','right'),'front'),leaves=('count',2),board=(NUM,.16),straps=(MATN,'iron'),posts=(MATN,'wood'),post_size=(NUM,.2),post_height=(NUM,None),pointed=('yes/no',True),material=(MATN,'wood')))
 reg('railing',railing,'A railing round a platform: posts, rails and short upright boards on all four sides. x and y are the edges of the platform, z is [floor, top of the rail]. open_side leaves that whole side out; with gap [low, high] only that piece of it (for a ladder).',dict(x=R2,y=R2,z=R2),dict(open_side=(one('none','front','back','left','right'),'none'),gap=(R2,None),boards=('yes/no',True),post=(NUM,.09),material=(MATN,'wood')))
 reg('stakes',stakes,'A fence of pointed logs. Give points (a line on the ground) or at and r (a ring). size is the width of one log. gap [x0,x1] leaves a gate in the front of a ring. bands is a list of heights for iron bands with studs. The top is level all the way round: pictures look down a little, so the far side LOOKS taller, but it is not. Never raise it.',dict(z=R2),dict(points=('line',None),at=(P2,None),r=(NUM,None),size=(NUM,.2),gap=(R2,None),bands=('numbers',[]),band_material=(MATN,'iron'),tips=(MATN,'sharpwood'),material=(MATN,'wood')))
-reg('wheel',wheel,'A spoked wheel. axis is the way the axle points. paddles above 0 makes a waterwheel.',dict(at=P3,r=NUM,axis=one('x','y')),dict(width=(NUM,.1),spokes=('count',8),paddles=('count0',0),material=(MATN,'wood')))
+reg('wheel',wheel,'A spoked wheel. axis is the way the axle points. paddles above 0 makes a waterwheel. For a cart wheel give tyre (material of the dark ring outside) and rim (how thick the wooden ring is, as a part of r, for example 0.18); hub is the material of the round middle. For the wheel of a car or machine (no spokes) give disc: how big the full disc inside the tyre is, as a part of r, for example 0.6; tyre is then the material of the tyre, material that of the disc; sides 8 to 12 makes it low-poly.',dict(at=P3,r=NUM,axis=one('x','y')),dict(width=(NUM,.1),tyre=(MATN,None),rim=(NUM,0),hub=(MATN,None),disc=(NUM,0),sides=('count',24),spokes=('count',8),paddles=('count0',0),material=(MATN,'wood')))
 reg('cannon',cannon,'A cannon on its carriage. at is the floor under its middle. tilt is degrees up.',dict(at=P3,length=NUM),dict(aim=(one('front','back','left','right'),'front'),tilt=(NUM,15),material=(MATN,'bronze')))
 reg('ballista',ballista,'A giant crossbow on a stand. at is the floor under its middle.',dict(at=P3,length=NUM),dict(aim=(one('front','back','left','right'),'front')))
 reg('trunk',trunk,'A tree trunk, branch or root through a list of points. r is [thickness at the start, at the end].',dict(points=PTS,r=P2),dict(material=(MATN,'bark')))
 reg('leaves',leaves,'One round clump of leaves. at is its middle, size is [width, depth, height]. Use 12 to 20 for a big tree, overlapping, with lightgreen ones on the sunny top left and green ones below and behind.',dict(at=P3,size=P3),dict(leaf=(NUM,.09),material=(MATN,'green')))
 reg('pine',pine,'The green part of a pine tree.',dict(at=P2,r=NUM,z=R2),dict(layers=('count',9),material=(MATN,'pine')))
 reg('door',door,'A plank door. at is [middle, bottom].',dict(at=P2,size=P2),dict(arched=('yes/no',True),open=('yes/no',False),frame=(MATN,'stone'),frame_width=(NUM,.14),material=(MATN,'wood')),True)
-reg('window',window,'A window. at is [middle, bottom]. For an arrow slit use a tall thin size.',dict(at=P2,size=P2),dict(arched=('yes/no',False),bars=(one('none','cross','lattice'),'none'),light=('light','dark'),frame=(MATN,'stone'),frame_width=(NUM,.09)),True)
+reg('window',window,'A window. Also fits into the triangle of a gable roof: "on" then names the roof. at is [middle, bottom]. size is the glass only: the frame comes around it, and shutters (give their material) stand open left and right of it. bars lattice = small slanted panes. Dark or bluish glass is light "dark", not a colour. For an arrow slit use a tall thin size.',dict(at=P2,size=P2),dict(arched=('yes/no',False),bars=(one('none','cross','lattice'),'none'),light=('light','dark'),frame=(MATN,'stone'),frame_width=(NUM,.09),shutters=(MATN,None)),True)
 reg('banner',banner,'A hanging banner. at is [middle, bottom]. trim is its edge and rod, sign is what is drawn on it. For any other sign, put a cutout on the wall in front of it.',dict(at=P2,size=P2),dict(end=(one('point','swallow','flat'),'point'),trim=(MATN,None),sign=(one('none','fleur','circle','star','rune'),'none'),sign_material=(MATN,'gold'),material=(MATN,'bluecloth')),True)
 reg('medallion',medallion,'A round stone ring in the wall with a glowing or gold sign in it. at is [middle, bottom], size is how wide the whole ring is.',dict(at=P2,size=NUM),dict(shape=(one('rune','circle','star','fleur'),'rune'),light=('light','green'),ring=(MATN,'greystone'),face_material=(MATN,'greystone')),True)
 reg('lantern',lantern,'A lamp hanging from a small arm on a wall. at is [middle, bottom], size is the whole height, from the bottom of the lamp to the arm.',dict(at=P2,size=NUM),dict(material=(MATN,'iron'),light=('light','yellow')),True)
@@ -751,6 +829,7 @@ def chk(k,t,v):
     elif t=='size': (isn(v) and v>0) or lst(2) or bad('a thickness (one number) or [width, height]')
     elif t in(PTS,'line'):
         n=3 if t==PTS else 2;(isinstance(v,list) and len(v)>=2 and all(isinstance(q,list) and len(q)==n and all(isn(w) for w in q) for q in v)) or bad(f'a list of at least two points, each with {n} numbers')
+    elif t=='radii': (isn(v) or (isinstance(v,list) and v and all(isn(q) for q in v))) or bad('a number or a list of numbers')
     elif t=='numbers': (isinstance(v,list) and all(isn(q) for q in v)) or bad('a list of numbers')
     elif t=='profile': prof(v)
     elif t=='yes/no': isinstance(v,bool) or bad('true or false')
@@ -812,6 +891,10 @@ def shift(d,s):
         if d.get(k): d[k]=[q+w for q,w in zip(d[k],s)]
     if t=='shape':
         i,j=dict(front=(0,2),side=(1,2),top=(0,1))[d['seen_from']];k=3-i-j;d['points']=[[a+s[i],b+s[j]] for a,b in d['points']];d['between']=[q+s[k] for q in d['between']];return d
+    if t=='hull':
+        d['points']=[[a+y,b+z] for a,b in d['points']];d['middle']+=x
+        if d['widths']: d['widths']=[[a+z,b] for a,b in d['widths']]
+        return d
     if t=='curved_roof': i=0 if d['ridge']=='x' else 1;d['along']=[q+s[i] for q in d['along']];d['outline']=[[a+s[1-i],b+z] for a,b in d['outline']]
     if d.get('points'): d['points']=[[q+w for q,w in zip(p,s)] for p in d['points']]
     if 'profile' in d: d['profile']=[[a+z,b] for a,b in d['profile']]
@@ -834,6 +917,11 @@ def flip(d,ax):
         if i in q: j=q.index(i);d['points']=[[-v if n==j else v for n,v in enumerate(p)] for p in d['points']]
         else: d['between']=[-d['between'][1],-d['between'][0]]
         return d
+    if d['type']=='hull':
+        if i==0: d['middle']=-d['middle']
+        else: d['points']=[[-a,b] for a,b in d['points']]
+        return d
+    if d['type']=='dish': d['towards']=[-q if j==i else q for j,q in enumerate(d['towards'])]
     if d['type']=='curved_roof':
         if (d['ridge']=='x')==(i==0): d['along']=[-d['along'][1],-d['along'][0]]
         else: d['outline']=[[-a,b] for a,b in d['outline']][::-1]
@@ -887,7 +975,7 @@ def doc1(n):
     c=CAT[n];i=doc(True);return i[n]
 def doc(each=False):
     """PARTS.md: one line for each part. ./kit part NAME shows the rest, from the same table the checker uses"""
-    ex=dict(range='`[low, high]`',xy='`[a, b]`',xyz='`[x, y, z]`',number='number',points='list of `[x, y, z]`',line='list of `[x, y]`',count='whole number',count0='whole number',light='`"dark"`, `"glass"`, `"yellow"`, `"green"`, `"purple"`, `"blue"` or a material',flat='list of `[a, b]`',profile='`[[height, radius], ...]`',material='material',numbers='list of numbers',size='number or `[width, height]`',part='name of the part it is fixed to')
+    ex=dict(range='`[low, high]`',xy='`[a, b]`',xyz='`[x, y, z]`',number='number',points='list of `[x, y, z]`',line='list of `[x, y]`',count='whole number',count0='whole number',light='`"dark"`, `"glass"`, `"yellow"`, `"green"`, `"purple"`, `"blue"` or a material',flat='list of `[a, b]`',profile='`[[height, radius], ...]`',material='material',numbers='list of numbers',radii='number or list of numbers',size='number or `[width, height]`',part='name of the part it is fixed to')
     ex.update(EXTRA);ex['yes/no']='`true` / `false`';T=lambda t:' / '.join(f'`"{q}"`' for q in t[1]) if isinstance(t,tuple) else ex.get(t,t);J=lambda v:'none' if v is None else f'`{v}`' if not isinstance(v,bool) else f'`{str(v).lower()}`';o=[]
     if each: return {n:f"{n}: {c['about']}\n   Needed: "+', '.join(f'{k} {T(t)}' for k,t in c['req'].items())+(', face, on' if c['face'] else '')+('\n   Optional: '+', '.join(f'{k} {T(t)} (normally {J(v)})' for k,(t,v) in c['opt'].items()) if c['opt'] else '') for n,c in CAT.items()}
     for head,g in(('Parts that stand on their own',False),('Parts fixed onto a wall or roof',True)):

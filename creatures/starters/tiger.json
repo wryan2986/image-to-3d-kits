@@ -1,0 +1,31 @@
+{
+ "title": "Tiger",
+ "skin": {"like": "coat", "colour": "#b5651f", "shine": 0.3, "paint": [{"colour": "#8f4a14", "facing": "up", "strength": 0.4}, {"colour": "#e9dcc4", "facing": "down", "strength": 0.95, "least": 0.0}, {"on": ["head"], "to": 0.55, "below": 0.86, "colour": "#e9dcc4", "strength": 0.7}, {"on": ["jaw"], "colour": "#e9dcc4"}, {"on": ["spine", "neck"], "pattern": "stripes", "scale": 0.115, "amount": 0.4, "colour": "#15100c", "seed": 3}, {"on": ["front leg", "hind leg"], "pattern": "stripes", "along": [0, 0, 1], "scale": 0.1, "amount": 0.33, "colour": "#15100c"}, {"on": "tail", "pattern": "stripes", "along": [0, 0.6, 1], "scale": 0.1, "amount": 0.5, "colour": "#15100c"}, {"on": "tail", "colour": "#15100c", "from": 0.85}, {"on": "ear", "colour": "#15100c", "facing": "back"}, {"on": "head", "to": 0.6, "pattern": "stripes", "along": [0.55, 0, 1], "scale": 0.05, "amount": 0.33, "colour": "#15100c"}, {"near": [0, -1.285, 0.93], "size": [0.024, 0.02, 0.017], "colour": "#8e4a40"}]},
+ "fur": {"long": 0.014, "stand": 0.1, "tufts": 70000, "where": [{"on": "neck", "long": 0.03}, {"near": [0.1, -1.03, 0.88], "size": [0.06, 0.06, 0.09], "mirror": true, "long": 0.05, "stand": 0.3}, {"on": "head", "long": 0.006}, {"on": "head", "long": 0, "from": 0.5}, {"on": ["front leg", "hind leg"], "long": 0.008}, {"on": ["front leg", "hind leg"], "long": 0.003, "from": 0.8}, {"on": "tail", "long": 0.018}, {"on": "ear", "long": 0.006}]},
+ "limbs": [
+  {"name": "spine", "type": "spine", "move": "cat", "voice": "roar", "points": [[0, 0.62, 0.8, 0.13, 0.14], [0, 0.4, 0.83, 0.155, 0.17], [0, 0.05, 0.77, 0.165, 0.175], [0, -0.3, 0.755, 0.175, 0.205], [0, -0.56, 0.8, 0.15, 0.2], [0, -0.7, 0.82, 0.12, 0.16]]},
+  {"name": "neck", "type": "neck", "on": "spine", "blend": 0.12, "points": [[0, -0.6, 0.85, 0.125, 0.16], [0, -0.8, 0.93, 0.115, 0.135], [0, -0.95, 0.985, 0.105, 0.115]]},
+  {"name": "head", "type": "head", "on": "neck", "blend": 0.05, "points": [[0, -0.93, 1.01, 0.1, 0.095], [0, -1.03, 1.005, 0.108, 0.098], [0, -1.13, 0.965, 0.082, 0.076], [0, -1.21, 0.925, 0.06, 0.054], [0, -1.262, 0.905, 0.05, 0.044]]},
+  {"name": "jaw", "type": "jaw", "on": "head", "blend": 0.02, "points": [[0, -1.03, 0.895, 0.075, 0.035], [0, -1.12, 0.865, 0.058, 0.03], [0, -1.2, 0.846, 0.044, 0.026], [0, -1.242, 0.842, 0.032, 0.022]]},
+  {"name": "ear", "type": "ear", "on": "head", "mirror": true, "blend": 0.015, "points": [[0.068, -0.965, 1.085, 0.034, 0.014], [0.082, -0.96, 1.12, 0.03, 0.012], [0.09, -0.96, 1.148, 0.012, 0.008]]},
+  {"name": "tail", "type": "tail", "on": "spine", "blend": 0.06, "points": [[0, 0.66, 0.86, 0.045], [0, 0.86, 0.74, 0.036], [0, 1.02, 0.52, 0.032], [0, 1.2, 0.38, 0.031], [0, 1.42, 0.42, 0.028]]},
+  {"name": "front leg", "type": "leg", "on": "spine", "mirror": true, "blend": 0.07, "foot": "paw", "points": [[0.12, -0.58, 0.8, 0.075, 0.13], [0.135, -0.44, 0.55, 0.068, 0.085], [0.125, -0.5, 0.17, 0.048, 0.05], [0.125, -0.53, 0.045, 0.052, 0.042], [0.125, -0.6, 0.036, 0.058, 0.034]]},
+  {"name": "hind leg", "type": "leg", "on": "spine", "mirror": true, "blend": 0.08, "foot": "paw", "points": [[0.11, 0.46, 0.8, 0.095, 0.16], [0.135, 0.32, 0.52, 0.075, 0.105], [0.115, 0.62, 0.29, 0.036, 0.045], [0.115, 0.56, 0.05, 0.042, 0.038], [0.115, 0.48, 0.034, 0.052, 0.032]]}
+ ],
+ "lumps": [
+  {"at": [0.125, 0.44, 0.7], "size": [0.06, 0.15, 0.17], "mirror": true, "blend": 0.06},
+  {"at": [0.12, -0.56, 0.84], "size": [0.05, 0.09, 0.17], "turn": [18, 0, 0], "mirror": true, "blend": 0.05},
+  {"at": [0.135, -0.43, 0.63], "size": [0.04, 0.07, 0.09], "mirror": true, "blend": 0.05},
+  {"at": [0.075, -1.05, 0.955], "size": [0.035, 0.055, 0.05], "mirror": true, "blend": 0.03, "on": "head"},
+  {"at": [0.028, -1.245, 0.892], "size": [0.03, 0.036, 0.028], "mirror": true, "blend": 0.012, "on": "head"},
+  {"at": [0, -1.272, 0.925], "size": [0.022, 0.016, 0.013], "blend": 0.01, "on": "head"},
+  {"at": [0.012, -1.288, 0.92], "size": [0.006, 0.008, 0.005], "cut": true, "mirror": true, "blend": 0.004, "on": "head"},
+  {"at": [0.05, -1.115, 1.03], "size": [0.024, 0.035, 0.014], "turn": [25, 0, 0], "mirror": true, "blend": 0.015, "on": "head"},
+  {"at": [0.052, -1.14, 1.003], "size": [0.018, 0.02, 0.014], "cut": true, "mirror": true, "blend": 0.008, "on": "head"}
+ ],
+ "hard": [
+  {"name": "eye", "type": "eye", "mirror": true, "on": "head", "at": [0.047, -1.128, 1.0], "size": 0.018, "look": [0.45, -1, 0.05], "colour": "#c9a227", "pupil": "round", "white": "#1c130c"},
+  {"name": "upper fang", "type": "horn", "mirror": true, "on": "head", "points": [[0.026, -1.248, 0.88, 0.0085], [0.027, -1.252, 0.852, 0.0065], [0.027, -1.246, 0.826, 0.001]], "colour": "#e9e0c8"},
+  {"name": "lower fang", "type": "horn", "mirror": true, "on": "jaw", "points": [[0.022, -1.236, 0.855, 0.0075], [0.023, -1.246, 0.876, 0.0055], [0.023, -1.244, 0.894, 0.001]], "colour": "#e9e0c8"}
+ ]
+}

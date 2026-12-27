@@ -46,6 +46,10 @@ class Lump:
         s.d=d;s.c=A(d['at'],float);s.r=A(d['size'] if isinstance(d['size'],list) else [d['size']]*3,float);s.R=rot(d.get('turn',[0,0,0]));s.cut=d.get('cut',False);s.k=d.get('blend',float(min(s.r))*.9);s.on=d.get('on')
         if side<0: s.c=s.c*[-1,1,1];M=np.diag([-1.,1,1]);s.R=M@s.R@M
     def dist(s,p):
+        if s.d.get('tower'): # a standing body: at every height as wide as from the front and as deep as from the side
+            T=A(s.d['tower'],float);z=p[:,2];w,a,b=[np.interp(z,T[:,0],T[:,k]) for k in(1,2,3)];d=np.maximum((b-a)/2,1e-4);w=np.maximum(w,1e-4);n=s.d.get('corner');f_=.5*np.ones(len(p));n=2.35*np.ones(len(p)) if n is None else n*np.ones(len(p))
+            if T.shape[1]>5 and not s.d.get('corner'): f_,n=np.interp(z,T[:,0],T[:,4]),np.interp(z,T[:,0],T[:,5]) # a head is widest at the ears and narrower at the face
+            c_=a+f_*(b-a);y_=p[:,1]-c_;y_=np.where(y_<0,-y_/np.maximum(f_*(b-a),1e-4),y_/np.maximum((1-f_)*(b-a),1e-4));x_=np.abs(p[:,0])/w;e=(x_**n+y_**n)**(1/n);sl=np.interp(z,T[:,0],np.abs(np.gradient(T[:,1],T[:,0]))+np.abs(np.gradient(T[:,3]-T[:,2],T[:,0]))/2);r=(e-1)*np.minimum(w,d)/np.sqrt(1+np.clip(sl,0,4)**2);cap=np.maximum(T[0,0]-z,z-T[-1,0]);return np.where(cap>0,np.hypot(np.maximum(r,0),cap),np.maximum(r,cap))
         q=(p-s.c)@s.R;k0=np.linalg.norm(q/s.r,axis=1)+1e-9;k1=np.linalg.norm(q/s.r**2,axis=1)+1e-9;return np.where(k0<.2,(k0-1)*s.r.min(),k0*(k0-1)/k1)
 def mirrored(L,cls):
     O=[]
@@ -72,7 +76,9 @@ def field(L,M,p):
 def skin(J,L,M,cells=230):
     """the skin as quads"""
     V=[l for l in L if l.d.get('skin') is not False];lo=np.min([(l.C[:,:3]-l.C[:,3:].max(1)[:,None]).min(0) for l in V]+[m.c-m.r.max() for m in M if not m.cut],axis=0);hi=np.max([(l.C[:,:3]+l.C[:,3:].max(1)[:,None]).max(0) for l in V]+[m.c+m.r.max() for m in M if not m.cut],axis=0)
-    h=max((hi-lo).max()/cells,(np.prod(hi-lo)/2.2e7)**(1/3));h=J.get('cell',h);lo=lo-4*h;hi=hi+4*h;ax=[];fine=[l for l in V if l.type in('head','jaw') or l.d.get('fine')]
+    if 'finer' not in J: # a large head on a small body does not need a finer grid
+        hd_=[l for l in V if l.type in('head','jaw')];hx_=max([float((l.C[:,:3].max(0)-l.C[:,:3].min(0)).max()+1.4*l.C[:,3:].max()) for l in hd_] or [0]);J=dict(J,finer=float(np.clip(.65*(hi-lo).max()/max(hx_,1e-6),1.15,2.6)))
+    h=max((hi-lo).max()/cells,(np.prod(hi-lo)/2.2e7)**(1/3));h=J.get('cell',max(h,(sum(2*math.pi*float((np.linalg.norm(np.diff(l.C[:,:3],axis=0),axis=1)*l.C[1:,3:].mean(1)).sum())*(J.get('finer',2.6)**2 if l.type in('head','jaw') or l.d.get('fine') else 1.) for l in V)/(130000 if cells<=170 else 190000))**.5));lo=lo-4*h;hi=hi+4*h;ax=[];fine=[l for l in V if l.type in('head','jaw') or l.d.get('fine')]
     for i in range(3): # cells are smaller round heads and anything marked fine
         t=np.linspace(lo[i],hi[i],2000);g=np.ones(2000)
         for l in fine: r=l.C[:,3:].max();a,b=l.C[:,i].min()-r*.7,l.C[:,i].max()+r*.7;sm=.10*(b-a)+3*h;g=np.maximum(g,1+(J.get('finer',2.6)-1)*np.clip(np.minimum((t-a)/sm+1,(b-t)/sm+1),0,1))
@@ -80,6 +86,11 @@ def skin(J,L,M,cells=230):
     n=A([len(a) for a in ax]);D=np.full(n,1e3,np.float32)
     def box(c0,c1,pad):
         a=A([max(0,np.searchsorted(ax[i],c0[i]-pad)-1) for i in range(3)]);b=A([min(n[i],np.searchsorted(ax[i],c1[i]+pad)+1) for i in range(3)]);S=tuple(slice(i,j) for i,j in zip(a,b));G=np.stack(np.meshgrid(*[ax[i][S[i]] for i in range(3)],indexing='ij'),-1);return S,G.reshape(-1,3),G.shape[:3]
+    if any(m.d.get('tower') for m in M): # the outline body decides the shape, the chains only hold it together
+        def thin(l):
+            if l.type not in('spine','neck','head'): return l
+            s_=object.__new__(Limb);s_.__dict__.update(l.__dict__);s_.C=l.C.copy();s_.C[:,3:]*=.68;return s_
+        V=[thin(l) for l in V]
     first=True
     for l in V: # each chain only touches the grid near itself
         pad=max(3*h,l.blend*1.1);st=9;N=len(l.C);T=np.full(n,1e3,np.float32);U=np.zeros(n,np.float32);full=l
@@ -96,7 +107,7 @@ def skin(J,L,M,cells=230):
         m=lab[q].min(1);new=lab.copy();np.minimum.at(new,q.ravel(),np.repeat(m,4));new=new[new]
         if (new==lab).all(): break
         lab=new
-    ids,c=np.unique(lab,return_counts=True);keep=np.isin(lab,ids[c>=.004*c.max()]);loose=int((c>=.004*c.max()).sum());mp=np.cumsum(keep)-1;q=mp[q[keep[q[:,0]]]];v=v[keep]
+    ids,c=np.unique(lab,return_counts=True);keep=np.isin(lab,ids[c>=(cm_:=.004 if not J.get('pictures') else .03)*c.max()]);loose=int((c>=cm_*c.max()).sum());mp=np.cumsum(keep)-1;q=mp[q[keep[q[:,0]]]];v=v[keep]
     return v,q,h,loose
 def relax(v,q,n=6,w=.5):
     E=np.unique(np.sort(np.vstack([q[:,[0,1]],q[:,[1,2]],q[:,[2,3]],q[:,[3,0]]]),1),axis=0);c=np.bincount(E.ravel(),minlength=len(v))[:,None]

@@ -1,0 +1,40 @@
+{
+ "look": "chunky stylized hand-painted game art, warm clear colours",
+ "things": {
+  "cottage": {"what": "half-timbered cottage with a red-brown tile roof, stone base and stone chimney", "size": [5, 5.5, 5.5], "front": "the gable side with the door"},
+  "well": {"what": "round stone well with a small wooden roof on two posts, a winch and a hanging bucket", "size": [2.0, 1.7, 2.6], "front": "the long side of the roof, where both posts and the winch are seen side by side"},
+  "cart": {"what": "two-wheeled wooden hand cart with two pulling handles", "size": [1.5, 2.8, 1.1], "front": "the end with the handles"},
+  "signpost": {"what": "wooden signpost with two arrow boards without writing, one pointing left and one right", "size": [1.4, 0.3, 2.0], "front": "the side with the boards"},
+  "barrel": {"what": "wooden barrel with two iron hoops", "size": [0.75, 0.75, 0.95], "round": true, "carve": "smooth"},
+  "oak": {"what": "broadleaf tree with a thick trunk and a round green crown", "size": [5, 5, 5.5], "round": true, "tree": true, "carve": "leafy"},
+  "pine": {"what": "tall dark green pine tree", "size": [3.6, 3.6, 5.5], "round": true, "tree": true, "carve": "leafy"},
+  "boulder": {"what": "grey boulder with moss on top", "size": [1.6, 1.3, 0.9], "round": true, "differ": true, "carve": "rough"},
+  "fence": {"what": "one section of low wooden fence: two posts and two rails", "size": [2.2, 0.25, 0.95], "front": "a long side"},
+  "hay": {"what": "round bale of yellow hay lying on its round side", "size": [1.3, 1.3, 1.3], "front": "a flat round end with the spiral", "carve": "rough"}
+ },
+ "places": [
+  {"thing": "cottage", "box": [37, 31, 611, 480], "edge": ["front", [264, 475], [580, 420]]},
+  {"thing": "well", "box": [645, 359, 898, 680], "edge": ["front", [684, 640], [864, 596]]},
+  {"thing": "cart", "box": [979, 658, 1350, 885], "arrow": [[1240, 830], [1025, 869]]},
+  {"thing": "signpost", "box": [128, 638, 314, 900], "edge": ["front", [146, 894], [283, 894]]},
+  {"thing": "barrel", "box": [185, 402, 248, 485]},
+  {"thing": "barrel", "box": [527, 394, 583, 463]},
+  {"thing": "barrel", "box": [591, 336, 646, 404]},
+  {"thing": "oak", "box": [534, 8, 860, 342]},
+  {"thing": "oak", "box": [1131, 14, 1476, 359]},
+  {"thing": "pine", "box": [884, 11, 1120, 334]},
+  {"thing": "boulder", "box": [59, 498, 270, 615]},
+  {"thing": "boulder", "box": [1107, 515, 1242, 596]},
+  {"thing": "boulder", "box": [966, 649, 1055, 710]},
+  {"thing": "fence", "box": [725, 289, 862, 347], "edge": ["front", [730, 345], [859, 345]]},
+  {"thing": "fence", "box": [908, 297, 1095, 353], "edge": ["front", [916, 352], [1089, 352]]},
+  {"thing": "fence", "box": [1152, 292, 1266, 354], "edge": ["front", [1159, 340], [1258, 354]]},
+  {"thing": "fence", "box": [1358, 308, 1462, 391], "edge": ["front", [1365, 366], [1455, 391]]},
+  {"thing": "fence", "box": [1366, 394, 1478, 524], "edge": ["front", [1377, 523], [1467, 469]]},
+  {"thing": "fence", "box": [1341, 537, 1481, 717], "edge": ["front", [1353, 639], [1463, 717]]},
+  {"thing": "hay", "box": [952, 394, 1105, 521], "edge": ["front", [1011, 518], [1104, 493]]},
+  {"thing": "hay", "box": [1098, 348, 1231, 449], "edge": ["right", [1157, 449], [1229, 430]]}
+ ],
+ "ground": {"paths": [{"what": "sandy path", "line": [[444, 469, 78], [518, 498, 107], [576, 532, 107], [493, 576, 127], [420, 625, 127], [469, 684, 146], [576, 742, 195], [625, 791, 210], [547, 850, 234], [547, 918, 322], [547, 996, 391]]}], "flowers": [[366, 576], [295, 610], [434, 763], [807, 871], [843, 859], [922, 632], [359, 480]], "ends_at": 327},
+ "sun": [[210, 894], [68, 859]]
+}

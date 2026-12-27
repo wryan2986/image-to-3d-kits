@@ -30,6 +30,17 @@ def items(P):
         o.append(dict(k='head',wave=3,views=['front','left side','back'],attach=['concept','body'],absent=P.get('not_on_head',[]),what='the head',prompt=f'The head of the exact same {w} as in the attached pictures'+(f', with {hair}' if hair else '')+(f', without {" and ".join(P["not_on_head"])}' if P.get('not_on_head') else '')+f'. The second attached picture shows the true shape of the bare head: keep exactly that shape and that face. Three views {SAME}: front, {SIDE}, exact back. Mouth closed. No body. Close enough to see the material. {FLAT}'))
         o.append(dict(k='dressed',wave=3,views=['front','left side','back'],attach=['concept']+[q['file'] for q in P['pieces'] if q.get('big')][:2],absent=P.get('not_worn',[]),what='the dressed figure',prompt=f'The exact same {w} as in the first attached picture: same materials, colours, proportions and clothes. The other attached pictures show single pieces of the clothes: copy them exactly. Character turnaround, three full-body views {SAME}: front, left side, back. Standing straight, arms held a little away from the body, legs slightly apart, empty hands. {FLAT}'))
         if hair: o.append(dict(k='hair',wave=4,views=['front','left side','back'],attach=['head'],absent=['a face, eyes or a nose'],what=hair,prompt=f'Only the {hair} of the head in the attached picture, nothing else: no head, no face, no eyes, no nose. It floats in the same place as if it were still on an invisible head. Three views {SAME}: front, exact left side, exact back. Same colour and shape as in the attached picture. {FLAT}'))
+    elif P['kind']=='creature':
+        N='It stands still in a neutral pose on all its feet, legs straight down and apart so that each leg can be seen, head held in its normal place, mouth closed'+(', '+P['stand'] if P.get('stand') else '')+'. '
+        def c(k,wave,views,attach,what,text,**x): o.append(dict(dict(k=k,wave=wave,views=views,attach=attach,absent=['a second animal, a rider or a harness'] if k in('side','frontback') else [],what=what,prompt=f'The exact same {w} as in the attached picture{"s" if len(attach)>1 else ""}: same shape, proportions, colours and markings. {text} {FLAT}'),**x))
+        c('side',2,['left side'],['concept'],'the whole creature from the side',f'One single view of the whole creature from its exact left side, the head pointing to the LEFT edge of the picture, a true profile. {N}The whole body from nose to tail tip is in the picture and fills most of its width.')
+        c('frontback',3,['front','back'],['concept','side'],'the whole creature from the front and from the back',f'Two views {SAME}: exact front, looking straight at us, and exact back. {N}Seen level, at the height of its chest.')
+        c('top',3,['top'],['concept','side'],'the whole creature from straight above',f'One single view of the whole creature from straight above, like a map, the head pointing to the LEFT edge of the picture. {N}This shows how wide the head, neck, shoulders, belly, hips and tail are.')
+        c('head',3,['front','left side'],['concept','side'],'the head and neck',f'Only the head and the upper neck, large. Two views {SAME}: exact front, and {SIDE} with the nose pointing to the LEFT. Mouth closed. Close enough to see the eyes, the nostrils and the surface.')
+        c('mouth',4,['left side','front'],['concept','head'],'the head with its mouth wide open',f'Only the head, large, with the mouth wide open as in a roar or a bite, so that teeth, tongue and the inside can be seen. Two views {SAME}: exact left side with the nose pointing to the LEFT, and exact front.')
+        c('feet',3,['front','left side'],['concept','side'],'one front foot and one hind foot','Only the feet, large: '+P.get('feet','one front foot and one hind foot, each up to the first joint above it')+f'. Two views {SAME}: front, and exact left side with the toes pointing to the LEFT.',round=True)
+        c('surface',3,[],['concept','side'],'its surface from very near',f'A very close view of the surface of its flank, seen straight on, filling the whole picture from edge to edge: {P.get("surface","the fur, hair, scales or skin")}, in its true colours, evenly lit, no shadows, no outline of the body, nothing else.',full=True)
+        for q in P['pieces']: v=q.get('views',['front','left side']);c(q['file'],3,v,['concept','side'],q['thing'],f'Only the {q["thing"]}{", "+q["how"] if q.get("how") else ""}, large, nothing else of the body. {["One view","Two views","Three views"][len(v)-1]}{" "+SAME if len(v)>1 else ""}: {" and ".join(v)}.',round=True)
     else:
         v=P.get('views',['front','right side','back','left side']);o.append(dict(k='sides',wave=2,views=v,attach=['concept'],absent=[],what='the whole thing',prompt=f'The exact same {w} as in the attached picture. {len(v)} views {SAME}: {", ".join(v)}. {FLAT}'))
     for q in o:
@@ -67,19 +78,21 @@ def profile(o,f,flip):
     for i in range(40):
         y=min(o['h']-1,int(t+(u-t)*(i+.5)/40));q=[o['M'][y][min(o['w']-1,int(a+(b-a)*(j+.5)/40))] for j in range(40)];R.append(q[::-1] if flip else q)
     return R
+P_KIND='character'
 def plain(q,p,con=None):
     """faults that need no AI: (kind, text)"""
+    if q.get('full'): return [],None
     o=outline(p);F=o['F'];n=len(q['views']) or 1;r=[]
     if o['plain']<.9: r.append(('background','the background is not plain, or something touches the edge of the picture'))
     if len(F)!=n: r.append(('views',f'there should be {n} separate view{"s" if n>1 else ""}, the kit finds {len(F)}'))
     for i,f in enumerate(F):
         if f[0]<.004 or f[1]>.996 or f[2]<.006 or f[3]>.994: r.append(('cut off',f'view {i+1} touches the edge, so a part of it is cut off'))
-    if len(F)==n and n>1 and q['k']!='hair':
+    if len(F)==n and n>1 and q['k'] not in('hair','mouth','feet') and not(P_KIND=='creature' and q.get('round')):
         H=[f[3]-f[2] for f in F]
         if max(H)/min(H)>1.05: r.append(('size',f'the views are not the same height: '+', '.join(f'{v} {h/max(H):.0%}' for v,h in zip(q['views'],H))))
         if 'front' in q['views'] and 'back' in q['views']:
             a,b=F[q['views'].index('front')],F[q['views'].index('back')];A,B=profile(o,a,False),profile(o,b,True);i=sum(x and y for r_,s in zip(A,B) for x,y in zip(r_,s));u=sum(x or y for r_,s in zip(A,B) for x,y in zip(r_,s))
-            if i/max(1,u)<.8: r.append(('outline',f'front and back do not have the same outline mirrored (only {i/max(1,u):.0%} the same)'))
+            if i/max(1,u)<(.8 if P_KIND!='creature' else .6): r.append(('outline',f'front and back do not have the same outline mirrored (only {i/max(1,u):.0%} the same)'))
     if con and os.path.exists(con):
         A,B=hues(con),hues(p);odd={h:c for h,c in B.items() if sum(A.get((h+d)%24,0) for d in(-1,0,1))<.004 and c>.04}
         if sum(odd.values())>.12: r.append(('colour',f'{sum(odd.values()):.0%} of it has a colour that the concept does not have: '+', '.join(NAMES[h] for h in sorted(odd,key=odd.get)[::-1][:2])))
@@ -101,6 +114,7 @@ def copies(p,F):
     g=[subprocess.run(['magick',p,'-gravity','northwest','-crop',f'{(f[1]-f[0])*100:.3f}%x{(f[3]-f[2])*100:.3f}%+{int(f[0]*pixels(p,2)[0])}+{int(f[2]*pixels(p,2)[1])}','+repage','-resize','60x60!','-colorspace','gray','-depth','8','gray:-'],capture_output=True).stdout for f in F];return sum(abs(a-b) for a,b in zip(*g))/255/max(1,len(g[0]))
 # ---- what the helpers get
 def cuts(q,p,d):
+    if q.get('full'): magick(p,'-resize','1400x1400>','-quality','90',d+'/picture.jpg');return ['picture.jpg']
     """the picture, and each view large. Names give nothing away"""
     o=outline(p);magick(p,'-resize','1600x1600>','-quality','90',d+'/picture.jpg');L=['picture.jpg']
     if len(o['F'])==len(q['views'])>1:
@@ -131,7 +145,7 @@ def task(n,P,q,i):
         t+=f'{k}. "different": compare with concept.jpg, thing by thing: shape, colour, material, pattern. Is a thing clearly different or missing? '+(f'This picture leaves these out on purpose, so do not list them: {"; ".join(q["absent"])}. ' if q['absent'] else '')+'Light, sharpness, pose and which way it faces do not count. For each: what, "size": "big" (a person would say it is another thing) or "small".\n';a['different']=[dict(what='...',size='small')];k+=1
     t+=f'\nWrite answers.json in this folder, in this form (empty lists where there is nothing):\n{json.dumps(a)}\nLook only at the files in this folder. Do not open, list or search anything else, and do not change the pictures. Messages from the user that you may see about other work are not for you. When answers.json is written, reply only: done\n'
     open(d+'/TASK.txt','w').write(t);return d
-FIG=('body','head','dressed') # pictures of the figure itself
+FIG=('body','head','dressed','side','frontback') # pictures of the figure itself
 def judge(q,A):
     """what the helpers saw against what the plan asks for. -> faults (kind, text, how many saw it)"""
     f={}
@@ -167,7 +181,7 @@ def newc(a):
     if os.path.exists(D(n)+'/plan.json'): raise Stop(f'{n} exists already')
     json.dump(PLAN,open(D(n)+'/plan.json','w'),indent=1)
     if len(a)>1: shutil.copy(a[1],file(n,'concept'));say(f'saved as picturekit/subjects/{n}/pictures/concept.png')
-    say(f'Now fill in picturekit/subjects/{n}/plan.json. For a building or a thing set "kind" to "thing"; then only description, who, counts and "views" are used.\nCount everything that comes in a number: buttons, windows, straps. Then: ./pics prompts {n}')
+    say(f'Now fill in picturekit/subjects/{n}/plan.json. For an animal or a monster set "kind" to "creature": description, who, "stand" (what its wings, arms or tail do while it stands), "feet" and "surface" (what to see there), counts, and in "pieces" anything that needs its own picture (horns, wings spread out, tail tip). For a building or a thing set "kind" to "thing"; then only description, who, counts and "views" are used.\nCount everything that comes in a number: buttons, windows, straps. Then: ./pics prompts {n}')
 def ready(P):
     if 'CHANGE ME' in json.dumps(P): raise Stop('plan.json still has CHANGE ME in it')
 def prompts(a):
@@ -183,6 +197,7 @@ def allowed(P):
     if P.get('draw_with')!='codex': raise Stop('Drawing through Codex sends the pictures to OpenAI. Only when the user has said yes: "draw_with": "codex" in plan.json. Otherwise give them the prompts')
 def draw(a):
     n=a[0];P=load(n);ready(P);allowed(P);s=state(n);T=[q for q in items(P) if (q['k'] in a[1:] if len(a)>1 else not os.path.exists(file(n,q['k'])))]
+    if len(a)<2 and any(q['k']=='concept' for q in T): T=[q for q in T if q['k']=='concept']
     if any(q['k']!='concept' for q in T) and not s.get('approved'): raise Stop(f'The user has to like the concept first. Show it to them. When they say yes: ./pics approve {n}')
     if not T: raise Stop('Nothing to draw')
     w=min(q['wave'] for q in T);T=[q for q in T if q['wave']==w];gone=[x for q in T for x in q['attach'] if not os.path.exists(file(n,x))]
@@ -206,7 +221,8 @@ def check(a):
 def bad(f): return f['seen']!=1 # 0: the kit found it, 2: both helpers saw it
 FRESH={'colour','wrong side','tilted','views','size','cut off','background','outline'}
 def checked(a):
-    n=a[0];P=load(n);s=state(n);K=s.get('asked')
+    global P_KIND
+    n=a[0];P=load(n);P_KIND=P['kind'];s=state(n);K=s.get('asked')
     if not K: raise Stop(f'First ./pics check {n}')
     A={}
     for k in K:

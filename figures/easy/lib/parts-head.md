@@ -12,6 +12,8 @@
 - `"layer"`: where it belongs. `"body"`, `"head"`, `"hair"`, `"clothes"` or `"held"`. The kit guesses it. Set `"clothes"` on a `soft` or `limb` that is worn (hat, boot, sleeve), and `"held"` on a thing in the hand.
 - `"hides": ["foot"]` takes away parts that are wholly covered by this one, so that they cannot poke through.
 
-**Materials:** `felt`, `yarn`, `wool`, `redwool`, `oilcloth` (shiny coat), `rubber`, `thread`, `wooden`, `leather`, `plastic`, `cotton`, `skin`, `whiteball` (eyeball), `dark`, `gold`, `iron`, `copper`, `bronze`, `glass`, `yellowglow`.
+**Materials:** `felt`, `yarn`, `wool`, `redwool`, `oilcloth` (shiny coat), `rubber`, `muddy` (rubber with flecks of dry mud: boots and soles), `thread`, `wooden`, `leather`, `plastic`, `cotton`, `skin`, `whiteball` (eyeball), `dark`, `gold`, `iron`, `copper`, `bronze`, `glass`, `yellowglow`.
 
 **Your own materials:** the ready colours are only a start. Read the real ones from the picture with `./kit colour` and add them under `"materials"`.
+
+**Loose fibres:** felt, yarn and wool get thin loose fibres by themselves. `"fuzz": 0` at the top level of `parts.json` (beside `"parts"`) takes them away, for smooth toys; `0.5` is half as many, `2` twice.

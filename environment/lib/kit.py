@@ -144,7 +144,7 @@ def ball(M,c,r,col,n=14):
 # --- materials
 def nodes(name):
     m=bpy.data.materials.new(name);m.use_nodes=True;n=m.node_tree.nodes;return m,n,m.node_tree.links,n['Principled BSDF']
-def surf(name,rough,metal=0,grain=18.,gstr=.25,bump=.25,moss=0.,dirt=.6,spec=.35,streak=None,sheen=0.,dist=.02):
+def surf(name,rough,metal=0,grain=18.,gstr=.25,bump=.25,moss=0.,dirt=.6,spec=.35,streak=None,sheen=0.,dist=.02,blots=1.):
     m,n,L,b=nodes(name);N=lambda t:n.new('ShaderNode'+t);co=N('TexCoord');at=N('Attribute');at.attribute_name='Col'
     def noise(sc,det=6,scale=None):
         q=N('TexNoise');q.inputs['Scale'].default_value=sc;q.inputs['Detail'].default_value=det;v=co.outputs['Object']
@@ -165,7 +165,7 @@ def surf(name,rough,metal=0,grain=18.,gstr=.25,bump=.25,moss=0.,dirt=.6,spec=.35
             if isinstance(v,(int,float)): q.inputs[i].default_value=v
             else: L.new(v,q.inputs[i])
         return q.outputs[0]
-    g=noise(grain,8,streak);col=mix(gstr,at.outputs['Color'],rng_(g,.25,.75),'OVERLAY');blot=rng_(noise(2.3,4),.35,.7,.80,1.10);cb=N('CombineColor');[L.new(blot,cb.inputs[i]) for i in range(3)];col=mix(1.,col,cb.outputs[0],'MULTIPLY')
+    g=noise(grain,8,streak);col=mix(gstr,at.outputs['Color'],rng_(g,.25,.75),'OVERLAY');blot=rng_(noise(2.3,4),.35,.7,1-.2*blots,1+.1*blots);cb=N('CombineColor');[L.new(blot,cb.inputs[i]) for i in range(3)];col=mix(1.,col,cb.outputs[0],'MULTIPLY')
     if dirt:
         ao=N('AmbientOcclusion');ao.inputs['Distance'].default_value=.10;ao.samples=6;col=mix(math_('MULTIPLY',rng_(ao.outputs['AO'],.25,.95,1,0),dirt),col,mix(.72,col,(.030,.016,.006,1)))
     if moss:

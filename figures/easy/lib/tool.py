@@ -103,7 +103,7 @@ def new(a):
     fit=byc(V,box,[k for k,_ in pieces if k not in held],P,B)
     for k_,(hx,hz,H) in hand.items(): # it hangs from the hand
         q=box['body']['front'];m=V['body'][0][0][...,3]>.5;h_,w_=m.shape;r=np.where(m[:,int(w_*.04):int(w_*.12)].any(1))[0];hz=q[3]-r.mean()/h_*(q[3]-q[2])
-        for b in box[k_].values(): w=(b[1]-b[0])/2;b[:]=[hx-w,hx+w,hz-H,hz]
+        for b in box[k_].values(): w=(b[1]-b[0])/2;hx=math.copysign(q[1]-.13,hx);b[:]=[hx-w,hx+w,hz-H,hz]
     for s in V:
         os.makedirs(f'{folder(n)}/{s}',exist_ok=True)
         for v,c_ in zip([{'left side':'side'}.get(v,v) for v in dict(pieces).get(s,NM)],V[s]): T.save(c_[0],f'{folder(n)}/{s}/{v}.png')
@@ -226,6 +226,7 @@ def flip(d,ax):
     if i==0 and not side:
         if r.get('line'): r['line']=[g(p,0) for p in r['line']]
         if r.get('fall'): r['fall']=g(r['fall'],0)
+        if r.get('fall_end'): r['fall_end']=g(r['fall_end'],0)
         if r.get('not_at'): r['not_at']=[[-b,-a,c,e_] for a,b,c,e_ in r['not_at']]
     r.update(e);return r
 def shift(d,s):
@@ -241,7 +242,7 @@ def shift(d,s):
     if d.get('around') is not None: d['around']+=s[2]
     return d
 PT.flip,PT.shift=flip,shift
-LAY=dict(yarn='hair',lock='hair',eye='head',mouth='head',limb='body',hand='body',garment='clothes',bag='clothes',band='clothes',button='clothes');LAYERS=('head','body','hair','clothes','held')
+LAY=dict(boot='clothes',yarn='hair',lock='hair',beard='hair',eye='head',mouth='head',limb='body',hand='body',garment='clothes',bag='clothes',band='clothes',button='clothes');LAYERS=('head','body','hair','clothes','held')
 def read(n):
     p=folder(n)+'/parts.json'
     try: return json.load(open(p))
@@ -260,6 +261,7 @@ def assemble(js):
         if p.get('name'): names[p['name']]=p
     L,err=PT.expand(js);err=[e.replace('"onto"','"on"') for e in err]
     if not PT.MATS: PT.materials()
+    SF.FUZZY=float(js.get('fuzz',1)) if PT.isn(js.get('fuzz',1)) else 1.
     PT.kit.rng=np.random.default_rng(7);done={}
     def lay(p,k=0):
         if p.get('type') in('seam','patch') and len(p.get('onto') or [])>1 and not p.get('layer'): return 'clothes' if any(lay(names[o],k+1)=='clothes' for o in p['onto'] if o in names and k<6) else 'body'
@@ -289,6 +291,7 @@ def assemble(js):
             except Exception as e:
                 if os.environ.get('DEBUG'): import traceback;traceback.print_exc()
                 err.append(f"part '{d['name']}' ({d['type']}): could not be built ({type(e).__name__}: {e}). Check its numbers")
+    hold(done)
     bad_={e.split("'")[1] for e in err if '\'' in e};err=[e for e in err if not (' was not built, so nothing' in e and e.split('"')[1] in bad_)]+([f'(more parts wait for these: they are on '+', '.join(sorted({e.split('"')[1] for e in err if ' was not built, so nothing' in e}))+')'] if any(' was not built, so nothing' in e for e in err) else [])
     A_=[(n,P,np.concatenate([b[0] for b in P.B])) for n,L_ in done.items() for P in L_ if P.B];HT=max([a[2][:,2].max() for a in A_] or [1])
     for n,P,V in A_: # nothing may hang in the air
@@ -304,6 +307,17 @@ def assemble(js):
                     if h[0] is not None: d=min(d,h[3])
         if d>=.03*HT and len(A_)>1: err.append(f"part '{n}' hangs in the air: it touches nothing. Move it, or take it out")
     return done,list(dict.fromkeys(err))
+def hold(D):
+    """a thing that hangs from a hand (a lantern, a bucket): its highest point goes into the palm, unless the hand already touches it"""
+    for g in(-1,1):
+        H=[P for L in D.values() for P in L if P.layer=='held' and P.B and np.concatenate([b[0] for b in P.B])[:,0].mean()*g>0]+[P for L in D.values() for P in L if P.layer=='held' and not P.B and P.M and np.concatenate([v for m in P.M.values() for v in m.V])[:,0].mean()*g>0];h=[P for L in D.values() for P in L if P.kind=='hand' and P.mid[0]*g>0]
+        if not H or not h: continue
+        V=np.concatenate([v for P in H for m in P.M.values() for v in m.V]);lo,hi=V.min(0),V.max(0);c=h[0].mid
+        if ((c>lo-.06)&(c<hi+.06)).all(): continue
+        d=np.array([c[0]-(lo[0]+hi[0])/2,c[1]-(lo[1]+hi[1])/2,c[2]-h[0].pr*.9-hi[2]])
+        for P in H:
+            P.B=[(b[0]+d,b[1]) for b in P.B]
+            for m in P.M.values(): m.V=[np.asarray(v)+d for v in m.V]
 # ---------------------------------------------------------------- posing
 def arms(js):
     a=js.get('arm')
@@ -349,7 +363,7 @@ def pose(D,js,down,fwd=0.,elbow=(0,0)):
                 for k,m in P.M.items(): m2=copy.copy(m);m2.V=[go(v) for v in m.V];Q.M[k]=m2
                 Q.B=[(go(b[0]),b[1]) for b in P.B]
             if P.layer=='held':
-                V=np.concatenate([np.concatenate(m.V) for m in P.M.values()]);g=np.sign(V[:,0].mean()) or 1;h=(W+(W-S)*.12)*[g,1,1];dv=go(h[None])[0]-h;Q.M={}
+                V=np.concatenate([np.concatenate(m.V) for m in P.M.values()]);g=np.sign(V[:,0].mean()) or 1;h=next((np.array(q.mid,float) for L_ in D.values() for q in L_ if q.kind=='hand' and q.mid[0]*g>0),(W+(W-S)*.12)*[g,1,1]);dv=go(h[None])[0]-h;Q.M={}
                 for k,m in P.M.items(): m2=copy.copy(m);m2.V=[v+dv for v in m.V];Q.M[k]=m2
                 Q.B=[(b[0]+dv,b[1]) for b in P.B]
             O[n].append(Q)
@@ -365,7 +379,7 @@ def autopose(D,js):
     return best[1]
 def shorten(D):
     """a leg ends inside its boot"""
-    import copy;B=[(o,P) for L in D.values() for P in L if P.layer=='clothes' and P.kind=='soft' for o in P.onto if o in D and D[o][0].kind=='limb']
+    import copy;B=[(o,P) for L in D.values() for P in L if P.layer=='clothes' and P.kind in('soft','boot') for o in P.onto if o in D and D[o][0].kind=='limb']
     for o,P in B:
         PV=np.concatenate([b[0] for b in P.B]);z=PV[:,2];up=z.max()-.06;L=[];dv=getattr(P,'leg',None)
         for Q in D[o]:
@@ -378,7 +392,7 @@ def shorten(D):
     return D
 def tuck(D):
     """hair under a hat stays under it"""
-    import copy;H=[P for L in D.values() for P in L if P.layer=='clothes' and P.kind=='soft']
+    import copy;H=[P for L in D.values() for P in L if P.layer=='clothes' and P.kind in('soft','boot')]
     if not H: return D
     def own(P):
         if P.layer!='hair': return P
@@ -420,13 +434,55 @@ ASK=['head','trunk','arms','hands and fingers','legs','feet','nose','eyes','eyel
 START='{\n "materials": {},\n "seen": [\n'+',\n'.join('  {"thing": "%s", "count": "?", "parts": []}'%q for q in ASK)+'\n ],\n "parts": [\n  {"name": "head", "type": "soft", "layer": "head", "z": [1.3, 2.0], "material": "felt"}\n ]\n}\n'
 T.ASK=ASK
 WORD=dict(body='BARE BODY',head='HEAD WITH HAIR',dressed='DRESSED')
+def headbox(n):
+    """the head picture is often placed a little too small or too big. Finds its eyes, nose and mouth again in the dressed picture, and puts it at that size and place, for the judging only"""
+    I=info(n);q=I['sets'];f=f'{folder(n)}/headbox.json'
+    if not('head' in q and 'dressed' in q): return None
+    key=[q['head'],q['dressed']]
+    if os.path.exists(f) and (o:=json.load(open(f)))['of']==key: return o['box']
+    a,d=T.load(f'{folder(n)}/head/front.png'),T.load(f'{folder(n)}/dressed/front.png');H,W=a.shape[:2];h=q['head']['front'];e=q['dressed']['front'];k0=(h[3]-h[2])/H;k1=(e[3]-e[2])/d.shape[0];best=(-1,)
+    for b in((.32,.62,.25,.75),(.36,.70,.22,.78),(.30,.55,.28,.72)):
+        b=(int(H*b[0]),int(H*b[1]),int(W*b[2]),int(W*b[3]));r=AL.find(a,b,d,[k0/k1*t for t in np.linspace(.75,1.4,27)],small=420)
+        if r[0]>best[0]: best=(*r,b)
+    o=q['head']
+    if best[0]>.45:
+        k=best[1]*k1/k0;c=e[0]+(best[3]+(best[4][3]-best[4][2])*best[1]/2)*k1;z=e[3]-(best[2]+(best[4][1]-best[4][0])*best[1]/2)*k1;c0=h[0]+(best[4][2]+best[4][3])/2*k0;z0=h[3]-(best[4][0]+best[4][1])/2*k0;o={}
+        for v,g in q['head'].items():
+            if v=='side': u=(g[0]+g[1])/2;w=(g[1]-g[0])/2*k;m=T.load(f'{folder(n)}/dressed/side.png')[...,3]>.5;s=q['dressed']['side'];row=m[:int(len(m)*.3)].any(0);xs=np.where(row)[0];u=s[0]+(xs.min())/m.shape[1]*(s[1]-s[0])+w;o[v]=[u-w,u+w,z+(g[2]-z0)*k,z+(g[3]-z0)*k] # the tip of the nose is the same in both
+            else: o[v]=[c+(x-c0)*k for x in g[:2]]+[z+(x-z0)*k for x in g[2:]]
+        o={v:[round(float(x),4) for x in g] for v,g in o.items()}
+    json.dump(dict(of=key,box=o,fit=round(best[0],2),size=round(best[1]*k1/k0,3)),open(f,'w'));return o
+def necks(I):
+    """the height of the neck in the bare picture"""
+    m=T.load(f'{folder(I["name"])}/front.png')[...,3]>.5;h=len(m);w=m.sum(1).astype(float);lo,hi=int(h*.2),int(h*.6);r=lo+int(np.argmin(T.blur(w[lo:hi,None],3)[:,0]));q=I['box']['front'];return q[3]-r/h*(q[3]-q[2])
+def agreed(n,R):
+    """where the head picture and the dressed picture have another outline (wider hair, for example) the dressed one wins, so the head picture is not asked there"""
+    q=info(n)['sets']['dressed']
+    for v,r in R.items():
+        if v not in q: continue
+        m=T.load(f'{folder(n)}/dressed/{v}.png')[...,3]>.5;h,w=m.shape;a0,a1,b0,b1=q[v];x=np.round((r['xs']-a0)/(a1-a0)*(w-1)).astype(int);y=np.round((b1-r['zs'])/(b1-b0)*(h-1)).astype(int);X,Y=np.meshgrid(x,y);ok=(X>=0)&(X<w)&(Y>=0)&(Y<h);d=np.zeros(X.shape,bool);d[ok]=m[Y[ok],X[ok]];no=d!=r['mask'];r['own'][no]=-1;r['mask'][no]=False;r['img'][no]=1;r['pic'][no]=1
+def soften(R):
+    """colours are compared over patches about as big as a stripe, not point by point"""
+    o={}
+    for v,r in R.items():
+        r=dict(r);s=max(2.,.07/r['step'])
+        for k,m in(('pic',r['mask']),('img',r['own']>=0)): a=m[...,None].astype(np.float32);b=T.blur(a,s);r[k]=np.where(a>0,T.blur(r[k].astype(np.float32)*a,s)/np.maximum(b,.02),1.)
+        o[v]=r
+    return o
 def measure(n,js,fine=170):
     pictures(n);D,err=assemble(js)
     if not D: raise Stop('Nothing could be built:\n   '+'\n   '.join(err[:12]))
     G=staged(n,js,D);S={};todo=[];R_={}
     for s in SETS:
         if s not in G: continue
-        I=sub(n,s);R,names,bb=T.look(I,G[s],None,fine);q,td=T.judge(I,R,names,bb);T.picture(I,R,f'{n}/{s}');R_[s]=R
+        I=sub(n,s)
+        if s=='head' and (hb:=headbox(n)): I['box']=hb
+        R,names,bb=T.look(I,G[s],None,fine)
+        if s=='body' and 'head' in G and 'dressed' in G: # the bare head is drawn at another size and without a lean: the head and the dressed picture judge it
+            zn=necks(I)
+            for r in R.values(): up=r['zs']>zn;r['own'][up]=-1;r['mask'][up]=False;r['img'][up]=1;r['pic'][up]=1
+        if s=='head' and 'dressed' in G: agreed(n,R)
+        q,td=T.judge(I,soften(R),names,bb);T.picture(I,R,f'{n}/{s}');R_[s]=R
         for v,k in q.items(): S[f'{s}-{v}']=k
         todo+=[(i,f'[{WORD[s]}] '+t.replace('RIGHT SIDE','SIDE').replace('y ','y ')) for i,t in enumerate(td) if not t.startswith('SIZE')]
     return D,G,err,S,[t for _,t in sorted(todo,key=lambda q:q[0])]
@@ -454,6 +510,7 @@ def objects(D,to=None):
         q=m.make()
         if q is None: continue
         b=bmesh.new();b.from_mesh(q.data);bmesh.ops.recalc_face_normals(b,faces=b.faces);b.to_mesh(q.data);b.free();q.data.shade_smooth() if m.n in PT.SMOOTH else None;o.append(q)
+        if m.n in SF.FUZZ and SF.FUZZY>0: h=SF.fuzz(q.data,m.n,SF.FUZZY);o+=[h] if h else []
     return o
 def studio(spp=24):
     S=bpy.context.scene;S.render.engine='CYCLES';p=bpy.context.preferences.addons['cycles'].preferences
@@ -548,7 +605,7 @@ def finalc(a):
     n=a[0];h=K.builds(n)
     if not h: raise Stop('Build it first')
     s=RV.get(K,n);b=dict(h).get(s.get('best'))
-    if b and open(b).read()!=open(folder(n)+'/parts.json').read() and json.load(open(b))!=read(n): raise Stop(f'parts.json is not your best round. Run ./kit undo {n}, then ./kit final {n} again')
+    if '--anyway' not in a and b and open(b).read()!=open(folder(n)+'/parts.json').read() and json.load(open(b))!=read(n): raise Stop(f'parts.json is not your best round. Run ./kit undo {n}, then ./kit final {n} again. If you compared both with the picture and this one really looks better, ./kit final {n} --anyway')
     if '--anyway' not in a and not s['reviews']: raise Stop(f'Nobody has looked at it yet. First ./kit review {n}, then ./kit judge {n}')
     out=os.path.dirname(EASY)+f'/out/{n}';os.makedirs(out,exist_ok=True);posesc([n]);showc([n]);shutil.copy(f'{folder(n)}/poses.jpg',out);shutil.copy(folder(n)+'/parts.json',out);shutil.copy(folder(n)+'/now.jpg',out+'/beside-the-picture.jpg');say(f'DONE. Pictures are in ../out/{n}: poses.jpg and beside-the-picture.jpg')
 def partsdoc(a):

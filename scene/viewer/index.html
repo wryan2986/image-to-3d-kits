@@ -1,0 +1,20 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Scene viewer</title>
+<style>body{margin:0;background:#cfe0ff;color:#222;font:15px system-ui;overflow:hidden}canvas{display:block}#who,#how{position:fixed;left:14px;display:flex;gap:8px}#who{top:14px}#how{bottom:14px}button{font:inherit;background:#fffc;border:1px solid #0002;border-radius:9px;padding:9px 15px;cursor:pointer}button.on{background:#222;color:#fff}#msg{position:fixed;top:48%;width:100%;text-align:center}</style>
+<div id=who></div><div id=how><button id=pic>As in the picture</button><button id=over>From above</button><button id=turn>Turn round</button></div><div id=msg>Loading…</div>
+<script type=importmap>{"imports":{"three":"./three/three.module.js"}}</script>
+<script type=module>
+import * as T from 'three';import{OrbitControls}from'./three/controls/OrbitControls.js';import{GLTFLoader}from'./three/loaders/GLTFLoader.js';
+const $=i=>document.getElementById(i),V='?'+Date.now(),r=new T.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;document.body.prepend(r.domElement);
+const s=new T.Scene(),cam=new T.PerspectiveCamera(37,1,.1,600),ctl=new OrbitControls(cam,r.domElement);ctl.enableDamping=true;ctl.maxPolarAngle=1.53;
+const L=await(await fetch('list.json'+V)).json(),n=location.search.slice(1)||L[0].name,me=L.find(x=>x.name===n);
+for(const i of L){const b=document.createElement('button');b.textContent=i.title;b.className=i.name===n?'on':'';b.onclick=()=>location.search=i.name;$('who').append(b)}
+const J=await(await fetch(`../work/${n}/placed.json${V}`)).json(),c=J.camera,sky=new T.Color(me.sky||'#cfe0ff');s.background=sky;
+s.add(new T.HemisphereLight('#f3f7ff','#b9a98c',1.7));const sun=new T.DirectionalLight('#fff3dd',2.9);s.add(sun,sun.target);
+const P=J.places.map(p=>new T.Vector3(p.at[0],p.at[2],-p.at[1])),m=P.reduce((a,b)=>a.add(b),new T.Vector3()).divideScalar(P.length),R=Math.max(...P.map(p=>p.distanceTo(m)))+5;
+const q=me.sun||[-.55,1,.35];sun.position.copy(m).add(new T.Vector3(...q).normalize().multiplyScalar(R*2));sun.target.position.copy(m);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);Object.assign(sun.shadow.camera,{left:-R,right:R,top:R,bottom:-R,near:.1,far:R*4});sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;
+function pic(){cam.position.set(0,c.height,0);const d=c.down*Math.PI/180,l=m.z*-1;ctl.target.set(0,c.height-Math.tan(d)*l,-l);ctl.update()}
+function size(){r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;const w=1.5;cam.fov=2*Math.atan(.5/c.lens/Math.min(cam.aspect,w))*180/Math.PI;cam.updateProjectionMatrix()}addEventListener('resize',size);size();pic();
+$('pic').onclick=()=>{ctl.autoRotate=false;pic()};$('over').onclick=()=>{ctl.target.copy(m);cam.position.set(m.x,m.y+R*1.9,m.z+R*.9)};$('turn').onclick=()=>{ctl.target.copy(m);if(cam.position.distanceTo(m)<R)cam.position.set(m.x,m.y+R*.6,m.z+R*1.4);ctl.autoRotate=!ctl.autoRotate};
+new GLTFLoader().load(`../work/${n}/${n}.glb${V}`,g=>{g.scene.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.castShadow=!/grass|ground/i.test(o.name);if(o.material.map)o.material.map.anisotropy=8;if(/grass/i.test(o.name)){o.receiveShadow=false;o.material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})}}});s.add(g.scene);$('msg').textContent='';window.ready=true},e=>e.total&&($('msg').textContent=`Loading… ${Math.round(e.loaded/e.total*100)} %`),e=>$('msg').textContent='Could not load: '+e);
+r.setAnimationLoop(()=>{ctl.update();r.render(s,cam)});window.view={cam,ctl,s};
+</script>

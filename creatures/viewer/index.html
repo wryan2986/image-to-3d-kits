@@ -5,7 +5,8 @@ body{margin:0;background:#35373a;color:#eee;font:15px system-ui;overflow:hidden}
 #who{position:fixed;left:14px;top:14px;display:flex;gap:8px;flex-wrap:wrap}
 button{font:inherit;color:#eee;background:#0007;border:1px solid #fff3;border-radius:9px;padding:9px 15px;cursor:pointer}button.on{background:#e9e4da;color:#222}
 #msg{position:fixed;top:50%;width:100%;text-align:center;pointer-events:none}
-</style><div id=who></div><div id=msg>Loading…</div><div id=bar></div>
+#bar{flex-direction:column;align-items:center}#clips,#styles,#tools{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;align-items:center}#styles button{padding:5px 11px;font-size:13px}#styles span,#tools label{font-size:13px;opacity:.8}#tools button{padding:5px 11px;font-size:13px}
+</style><div id=who></div><div id=msg>Loading…</div><div id=bar><div id=styles></div><div id=clips></div><div id=tools><button id=side>Side view</button><button id=pause>Pause</button><button id=step>Next frame</button><label>Speed <input id=rate type=range min=.1 max=1.5 step=.05 value=1></label></div></div>
 <script type=importmap>{"imports":{"three":"./three/three.module.js"}}</script>
 <script type=module>
 import * as T from 'three';import{OrbitControls}from'./three/controls/OrbitControls.js';import{GLTFLoader}from'./three/loaders/GLTFLoader.js';import{RoomEnvironment}from'./three/environments/RoomEnvironment.js';
@@ -15,20 +16,24 @@ const cam=new T.PerspectiveCamera(30,1,.01,1000),ctl=new OrbitControls(cam,r.dom
 const sun=new T.DirectionalLight('#fff1dc',2.6),rim=new T.DirectionalLight('#cfe0ff',1.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;s.add(sun,sun.target,rim);
 const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#77736c';g.fillRect(0,0,256,256);g.strokeStyle='#69655f';g.lineWidth=3;g.strokeRect(0,0,256,256);const tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;
 const floor=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshStandardMaterial({map:tex,roughness:.95}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;s.add(floor);
-let mix,cur,acts={},info,model,tile=1,speed=0;const clock=new T.Clock();
+let look='',rate=1,still=false,mix,cur,acts={},info,model,tile=1,speed=0;const clock=new T.Clock();
 function size(){r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',size);size();
-function play(n){const a=acts[n];if(!a)return;const i=info.clips.find(x=>x.name===n)||{};a.reset();a.setLoop(T.LoopRepeat);a.play();if(cur&&cur!==a)a.crossFadeFrom(cur,.3,false);cur=a;speed=i.speed||0;for(const b of $('bar').children)b.className=b.textContent===n?'on':''}
+let last='walk';function play(n){last=n;const k=look&&acts[look+' '+n]?look+' '+n:n,a=acts[k];if(!a)return;const i=info.clips.find(x=>x.name===k)||{};a.reset();a.setLoop(T.LoopRepeat);a.play();if(cur&&cur!==a)a.crossFadeFrom(cur,.3,false);cur=a;speed=i.speed||0;for(const b of $('clips').children)b.className=b.textContent===n?'on':'';for(const b of $('styles').querySelectorAll('button'))b.className=b.textContent===(look||own)?'on':''}
+let own='';$('rate').oninput=e=>rate=+e.target.value;$('pause').onclick=()=>{still=!still;$('pause').textContent=still?'Play':'Pause'};$('step').onclick=()=>{still=true;$('pause').textContent='Play';window.view.go(1/30)};$('side').onclick=()=>{const d=cam.position.distanceTo(ctl.target);cam.position.set(ctl.target.x-d,ctl.target.y+d*.04,ctl.target.z)};
+const V=Date.now(); // always the newest files
 async function load(n){
- $('msg').textContent='Loading…';info=await(await fetch(`../out/${n}/info.json`)).json();new GLTFLoader().load(`../out/${n}/${n}.glb`,q=>{
-  if(model)s.remove(model);model=q.scene;s.add(model);model.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=o.receiveShadow=true;const m=o.material;if(m.transparent||m.alphaTest){m.transparent=false;m.alphaTest=.4;m.alphaToCoverage=true;m.side=T.DoubleSide}if(m.map)m.map.anisotropy=8}});
-  mix=new T.AnimationMixer(model);acts={};cur=null;$('bar').innerHTML='';for(const a of q.animations){acts[a.name]=mix.clipAction(a)}
-  for(const i of info.clips){const b=document.createElement('button');b.textContent=i.name;b.onclick=()=>play(i.name);$('bar').append(b)}
+ $('msg').textContent='Loading…';info=await(await fetch(`../out/${n}/info.json?${V}`)).json();new GLTFLoader().load(`../out/${n}/${n}.glb?${V}`,q=>{
+  if(model)s.remove(model);model=q.scene;s.add(model);model.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=o.receiveShadow=true;const m=o.material;if(m.transparent||m.alphaTest){m.transparent=false;m.depthWrite=true;m.alphaTest=.35;m.alphaToCoverage=true;m.forceSinglePass=true;m.onBeforeCompile=c=>{c.fragmentShader=c.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')};m.side=T.DoubleSide}if(m.map)m.map.anisotropy=8}});
+  mix=new T.AnimationMixer(model);acts={};cur=null;$('clips').innerHTML='';for(const a of q.animations){acts[a.name]=mix.clipAction(a)}
+  for(const i of info.clips){const b=document.createElement('button');b.textContent=i.name;b.onclick=()=>play(i.name);$('clips').append(b)}
+  fetch(`../out/${n}/styles.json?${V}`).then(r=>r.ok?r.json():0).then(j=>{if(!j)return;new GLTFLoader().load(`../out/${n}/styles.glb?${V}`,w=>{own=j.own;info.clips.push(...j.clips);for(const a of w.animations)acts[a.name]=mix.clipAction(a);$('styles').innerHTML='<span>Moves like</span>';for(const t of j.styles){const b=document.createElement('button');b.textContent=t.name;b.title=t.about;b.onclick=()=>{look=t.name;play(['walk','trot','run','attack'].includes(last)?last:'walk')};$('styles').append(b)}play(last);window.styled=true})});
   const z=info.size,B=new T.Box3().setFromObject(model),m=B.getCenter(new T.Vector3());tile=z/3;floor.scale.setScalar(z*40);tex.repeat.setScalar(120);floor.position.y=info.ground;s.fog.near=z*5;s.fog.far=z*16;
   sun.position.set(-z*.9+m.x,z*1.8,z*1.2+m.z);sun.target.position.copy(m);Object.assign(sun.shadow.camera,{left:-z,right:z,top:z,bottom:-z,near:.01*z,far:6*z});sun.shadow.camera.updateProjectionMatrix();rim.position.set(z,z,-z*1.4);
-  const e=B.getSize(new T.Vector3()),f=Math.max(e.x/cam.aspect,e.y,e.z/cam.aspect,z*.6)*2.3;ctl.target.copy(m);cam.position.set(m.x-f*.75,m.y+f*.2,m.z+f*.62);cam.near=z/200;cam.far=z*60;cam.updateProjectionMatrix();
+  const e=B.getSize(new T.Vector3()),f=Math.max(e.x/cam.aspect,e.y,e.z/cam.aspect,z*.6)*2.3;ctl.target.copy(m);cam.position.set(m.x-f*.75,m.y+f*.2,m.z+f*.62);cam.near=z/12;cam.far=z*40;cam.updateProjectionMatrix();
   $('msg').textContent='';play(acts[location.hash.slice(1)]?location.hash.slice(1):'walk' in acts?'walk':info.clips[0].name);window.ready=true},undefined,e=>$('msg').textContent='Could not load: '+e)}
-const list=await(await fetch('../out/list.json')).json(),want=location.search.slice(1)||list[0].name;
+const list=await(await fetch('../out/list.json?'+V)).json(),want=location.search.slice(1)||list[0].name;
 for(const i of list){const b=document.createElement('button');b.textContent=i.title;b.className=i.name===want?'on':'';b.onclick=()=>location.search=i.name;$('who').append(b)}
 load(want);window.view={cam,ctl,s};
-r.setAnimationLoop(()=>{const d=Math.min(clock.getDelta(),.05);if(mix)mix.update(d);tex.offset.y=(tex.offset.y+speed*d*120/(floor.scale.y||1))%1;ctl.update();r.render(s,cam)});
+const go=d=>{mix.update(d);tex.offset.y=(tex.offset.y-speed*d*120/(floor.scale.y||1))%1}; // the floor runs from the head to the tail
+r.setAnimationLoop(()=>{const d=Math.min(clock.getDelta(),.05);if(mix&&!still)go(d*rate);ctl.update();r.render(s,cam)});window.view.go=go;window.view.play=play;window.view.draw=()=>{ctl.update();r.render(s,cam);return r.domElement};window.view.style=n=>{look=n===own?'':n;play(last)};
 </script>
