@@ -1,0 +1,13 @@
+hands   | skin  | hand                   | both bare folded paper hands with their fingers, beyond the gold sleeve trim
+robe    | plain | round 6                | long midnight-blue folded robe: the trunk and the skirt down to the hem, without the sleeves, belt, gold trim and stars
+sleeves | plain | round 6                | both wide folded sleeves from the shoulders to the wrists, dark blue, without the gold cuffs
+shoes   | plain | solid                  | both pointed paper shoes below the hem, dark blue
+collar  | plain | raised .012 on robe    | gold yoke trim on the shoulders, both sides, from the neck over the shoulders
+belt    | plain | raised .02 on robe     | gold belt round the waist with its folded ends
+stripe  | plain | flat .008 on robe      | gold band down the front of the robe, from the belt to the hem
+hem     | plain | raised .012 on robe    | gold band round the bottom hem of the robe
+cuffs   | plain | raised .012 on sleeves | gold trim at the ends of both sleeves
+stars   | plain | paint on robe          | small gold printed stars on the robe only, not on the hat, without the stripe
+head    | plain | away round             | face, ears and neck: all bare skin above the collar
+hat     | plain | away turned            | the tall pointed hat of deep blue paper with its wide brim
+beard   | plain | away on head           | long white beard of pleated paper strips and the white pleated brows

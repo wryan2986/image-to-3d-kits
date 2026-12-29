@@ -12,16 +12,23 @@ Point an AI agent (Claude Code, Codex or similar) at this repo, give it a pictur
 
 ![Creatures and characters in different styles](docs/creatures.jpg)
 
+![Two people, picture above and 3D model below](docs/people.jpg)
+*Made with `sculpt/`: the picture above, the 3D model below. Every item, from the strap to the buttons, is a solid piece of its own.*
+
+![The same two in A pose and walking](docs/people-moving.jpg)
+*The finished game files: 50,000 triangles left, 12,000 right, with skeleton and movements.*
+
 ## Which kit
 
 | You want | Folder | Start with | State |
 |---|---|---|---|
 | Reference pictures that agree with each other | `picturekit/` | `README.md` | works |
 | Buildings, vehicles, props, plants | `environment/easy/` | `INSTRUCTIONS.md` | works, tested with three models |
+| People and figures with real clothes, armour and gear, any style | `sculpt/` | `FAST.md` | newest and best; made for a strong model (Claude Opus), 30 to 50 minutes a character |
 | Puppets, plush toys, cartoon figures | `figures/easy/` | `INSTRUCTIONS.md` | works, results uneven with the smallest model |
 | Animals, monsters, robots, cartoon characters, with skeleton and movements | `creatures/` | `PICTURES.md` | works; best with separate legs and a clear side view |
 | A whole place from one picture | `scene/` | `INSTRUCTIONS.md` | new, tested with two scenes |
-| Realistic people | `heroes/easy/` | `INSTRUCTIONS.md` | needs body files that are not in here, see below |
+| Realistic people, the older way | `heroes/easy/` | `INSTRUCTIONS.md` | needs body files that are not in here; use `sculpt/` instead |
 
 ## What it takes
 Measured with Claude Haiku, one helper per thing, pictures drawn by Codex:
@@ -34,8 +41,9 @@ Measured with Claude Haiku, one helper per thing, pictures drawn by Codex:
 | A picture sheet | about 1 min, many side by side | |
 
 ## Needs
-- Blender 5.3 (`blender` on the PATH) and ImageMagick (`magick`). Only tested on an Apple Silicon Mac.
-- `zsh`, `python3`.
+- Blender 5 and ImageMagick 7 (`magick`), `python3` 3.9 or newer. Made and tested on an Apple Silicon Mac with Blender 5.3.
+- `sculpt/` and `picturekit/draw.sh` run in `bash`, so also on Linux and in Git Bash on Windows. **Windows itself is not tested yet**, see `sculpt/WINDOWS.md`. The other kits need `zsh`.
+- To have pictures drawn: the Codex CLI, signed in.
 
 ## Try it
 
@@ -58,4 +66,4 @@ To see a finished creature move: write `creatures/out/list.json`, for example `[
 - `heroes/` needs the MakeHuman/MPFB files in `heroes/mpfb/`, and the painted sheets of each hero. Neither is included.
 
 ## Licences
-No licence has been chosen for this repo yet. `creatures/viewer/three` and `figures/easy/viewer/lib` hold parts of three.js (MIT, see `THIRD-PARTY.md`).
+No licence has been chosen for this repo yet. `creatures/viewer/three` and `figures/easy/viewer/lib` hold parts of three.js (MIT, see `THIRD-PARTY.md`), so does `sculpt/viewer/three`. `sculpt/base` comes from the CC0 assets of MakeHuman/MPFB.

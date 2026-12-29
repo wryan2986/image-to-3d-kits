@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# ./move <command> <figure> ...   bones, poses, movements and the finished file. See MOVE.md
+here="$(cd "$(dirname "$0")" && pwd)"; . "$here/lib/env.sh"; export KIT_FINE=1; mkdir -p "$here/work/logs"; log="$here/work/logs/move-$1-$(basename "${2%.*}")-$$.txt"
+"$KIT_BLENDER" -b --factory-startup --python "$here/lib/moves_tool.py" -- "$@" > "$log" 2>&1
+grep -E '^>>' "$log" | cut -c4-900; grep -q '^>>' "$log" || { echo "STOP: Blender did not start:"; tail -5 "$log"; }
+grep -A14 Traceback "$log" | cut -c1-260 | head -24

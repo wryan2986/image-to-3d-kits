@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# ./headsheet NAME Z [HALF-WIDTH] [PICTURE OF THE HEAD]   the head as a figure of its own (work/NAME_head): cuts everything above height Z out of the three large views,
+# has it drawn again as large as the picture allows, and finds its place on the body. About 90 seconds. REDO=side draws one view again
+here="$(cd "$(dirname "$0")" && pwd)"; . "$here/lib/env.sh"; n="$1"; z="$2"; w="${3:-.3}"; src="$4"; h="${n}_head"; d="$here/work/$h"; mkdir -p "$d/large" "$d/cut"
+[[ -f "$here/work/$n/dressed/front.png" ]] || { echo "STOP: run ./redraw $n first"; exit 1; }
+# the size is measured from the parts maps of the body: everything that is `away` must fit in (a brim, handles, a beard that hangs down)
+m=$("$KIT_PYTHON" - "$here/work/$n" "$z" "${3:-0}" <<'P'
+import sys,json,os
+d,z,w=sys.argv[1:];z,w=float(z),float(w);p=d+'/parts.json';t=d+'/parts.txt'
+if os.path.exists(p) and os.path.exists(t):
+    A={l.split('|')[0].strip() for l in open(t) if l.count('|')>2 and 'away' in l.split('|')[2].split() and not {'rod','ribbon','hang'}&set(l.split('|')[2].split())};Q=[q for q in json.load(open(p))['parts'].values() if q['item'] in A and q['area']>60]
+    if Q:
+        F=[q for q in Q if q['view']!='side'];lo=min(q['z'][0] for q in Q);x=max([max(abs(q['u'][0]),abs(q['u'][1])) for q in F] or [0]);w=max(w,round(x+.02,2))
+        if lo<z-.02: z=round(lo-.01,2)
+print(z,w or .3)
+P
+); z="${m% *}"; w="${m#* }"; echo "cut at height $z, half width $w"; [[ -f "$d/large/front.png" && -z "$REDO" ]] && echo "the drawn pictures of last time are kept. New size or new pictures: REDO=front,side,back ./headsheet $*"
+for v in front side back; do
+"$KIT_PYTHON" - "$here/work/$n" $v $z $w "$d/cut/$v.png" <<'P' || exit 1
+import sys,json,subprocess as s
+d,v,z,w,o=sys.argv[1:];z,w=float(z),float(w);b=json.load(open(d+'/figure-pictures.json'))['sets']['dressed'][v];p=f'{d}/dressed/{v}.png'
+W,H=map(int,s.check_output(['magick','identify','-format','%w %h',p]).split());k=W/(b[1]-b[0])
+x=sorted([(-w-b[0])*k,(w-b[0])*k]);y=(b[3]-z)/(b[3]-b[2])*H
+if v=='side': # the side picture shows the whole depth of the head: as wide as it is
+    r=s.run(['magick',p,'-alpha','extract','-crop',f'{W}x{int(y)}+0+0','+repage','-threshold','50%','-format','%@','info:'],capture_output=True,text=True).stdout.replace('x','+').split('+');q0,q1=int(r[2]),int(r[2])+int(r[0]);m=.05*abs(k);f=.8*(x[1]-x[0])/2 # a long snout is not cut off, a wide shoulder is
+    x=[max(0,x[0]-f,q0-m),min(W,x[1]+f,q1+m)]
+a,c=max(0,int(x[0])),min(W,int(x[1]));s.check_call(['magick',p,'-crop',f'{c-a}x{int(y)}+{a}+0','+repage','-background','#3FA36B','-flatten','-bordercolor','#3FA36B','-border','6%','-filter','Lanczos','-resize','1000x1000',o])
+P
+[[ -f "$d/large/$v.png" && "$REDO" != *$v* ]] && continue
+r="$src"; [[ $v = back ]] && r=""; lv=""; [[ $v = side ]] && { r="$d/cut/front.png"; lv="This is a strict SIDE view in profile, as in picture 1: the face looks to the left edge, only one eye can be seen. Picture 2 only tells the heights: it is the same head from the front, do not draw it from the front. The head is held level, chin not raised and not lowered: brows, eyes, tip of the nose, mouth, ears and chin stand at exactly the same heights as in picture 2, even if the head in picture 1 is tilted."; }
+cat > "$d/large/$v.txt" <<T
+Picture 1 is a small cut-out of a figure, seen straight from the $([[ $v = side ]] && echo "side, its face points to the LEFT edge" || { [[ $v = back ]] && echo "BACK: we look at the back of the head, no face, no eyes and no mouth can be seen" || echo front; }). Draw only the HEAD of it again, very large and sharp: the head with its hair, beard, ears, ornaments and the bare neck. Leave out the shoulders, the body, clothes and armour; the neck ends below in a clean straight cut. Leave out hands and everything that is held in a hand or stands in front of the head (a staff, a cane, a weapon). Keep exactly the direction of view of picture 1. Copy it exactly: same straight-on orthographic view, no turn and no tilt of the head, same proportions and outline, same expression, same colours, same art style, every strand, tooth, scar and ornament in its place. ${lv:-${r:+Picture 2 shows the same head larger, for the details; where they differ, picture 1 is right.}} Add nothing. The whole head fills the picture from top to bottom with a small margin. Even light. Background: one plain flat green (#3FA36B), no shadow, no text, no other views.
+T
+(cd "$here/../picturekit" && ./draw.sh "$d/large/$v.png" "$d/large/$v.txt" "$d/cut/$v.png" ${r:+"$r"} 2>&1 | tail -1) &
+done; wait
+for v in front side back; do [[ -f "$d/large/$v.png" ]] || { echo "STOP: $v was not drawn, run it again"; exit 1; }; done
+magick "$d/large/front.png" "$d/large/side.png" "$d/large/back.png" -resize x700 +append "$d/large/all.jpg"; r="$("$here/kit" seat "$n")"; echo "$r"; [[ "$r" == *STOP* || "$r" == *Traceback* ]] && { echo "STOP: the place of the head on the body was not found. Is ./map $n finished? Then run this again, the drawn pictures are kept"; exit 1; }
+echo "look at work/$h/large/all.jpg: is it the same head in all three views? If one is wrong: REDO=side ./headsheet $*. All good: ./map $h (it draws the maps of new pictures again)"

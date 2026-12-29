@@ -1,0 +1,8 @@
+face    | plain | round 6                   | folded paper face: forehead, cheeks, chin and jaw, without nose, eyes, brows and ears
+nose    | plain | grown solid on face       | the folded triangular nose with its nostrils
+eyes    | plain | flat .008 front on face   | the two small black paper eyes, flat in their sockets
+brows   | plain | raised .012 front on face | the two pleated white paper brows above the eyes
+beard   | plain | mass .1 on face          | long white beard of pleated paper strips from the cheeks down, and the hair at the back of the head
+brim | plain | turned | the wide flat brim of the hat all round, without the tall cone
+crown | plain | round 6 | the tall pointed cone of the hat above the brim, with its bent tip, without the brim
+hatstars | plain | paint on crown              | small gold printed stars on the cone of the hat

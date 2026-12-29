@@ -1,0 +1,46 @@
+head | skin | away round | face, ears and neck: all bare skin above the scarf
+hair | hair | away mass .1 on head | all the red hair
+cap | leather | away round 6 | brown leather flying cap with its ear flaps, white fleece lining and chin tabs, and the brass goggles with their lenses and band
+jacket | cloth | round bust | beige jacket: the trunk with its skirt and pocket flaps below the belt, without sleeves, fleece collar and belt; the dark shirt at the neck belongs to it
+sleeves | cloth | round | both beige jacket sleeves from shoulder to the fleece cuff
+cuffs | felt | trim .02 on sleeves | the thick white fleece cuffs at the ends of the sleeves
+arms | skin | round | bare skin of the forearms between fleece cuff and glove
+gloves | leather | human hand | both brown leather gloves with their flared wrists
+trousers | cloth | legs | dark green trousers
+boots | leather | round | brown boots with foot and shaft, their small strap and buckle, without the folded top and without the soles
+boottops | leather | trim .02 on boots | the wide folded-over leather tops of the boots just below the trousers
+soles | rubber | solid | dark soles and heels of the boots
+collar | felt | raised .03 front on jacket | the white fleece collar and lapels of the jacket
+scarf | knit | round | teal scarf: only the part wound round the neck, without the hanging end
+scarfend | knit | hang .03 on jacket,sleeves | the long loose end of the teal scarf that hangs over the shoulder with its fringe
+belt | leather | trim .014 on jacket | brown waist belt, without its buckle
+satchel | leather | solid | brown satchel bag at the hip with its flap, emblem and small buckle, without shoulder strap and letters
+letters | paper | solid on satchel | only the cream paper envelopes with their red seal that stick out of the top of the satchel; never the brown strap
+strap | leather | raised .014 strap on jacket,belt,collar | the long brown leather shoulder strap of the satchel: diagonal over chest and back and down to the bag, also the piece behind the waist
+buckle | metal | plate .018 on belt | the one large round brass buckle in the middle of the waist belt, only in the front and side picture
+strapbuckles | metal | plate .014 on strap | the square brass buckles on the shoulder strap: one on the chest, one just above the bag
+buttons | metal | disc on jacket,cuffs | the small round brass buttons: two on the chest and one on each fleece cuff
+---
+rest | plain | solid | everything that is not one of the other items
+bagbuckle | metal | plate .012 on satchel | the small square brass buckle on the front of the satchel
+bagstrap | leather | raised .01 front on satchel | the short narrow leather strap in the middle of the satchel's front, below the emblem
+emblem | metal | flat .012 front on satchel | the brass winged envelope emblem on the satchel flap, only in the front picture
+pockets | cloth | raised .01 front on jacket | the two beige pocket flaps on the skirt of the jacket, only in the front picture
+bootstraps | leather | raised .01 on boots | the short narrow leather strap with a buckle at the top of each boot shaft
+bootbuckles | metal | plate .012 on bootstraps | the small brass buckle on each boot shaft
+drop buckle.b1
+drop rest.f1
+drop rest.s1
+drop rest.b1
+fix front -0.234 1.066 letters
+fix back -0.232 1.071 letters
+drop pockets.b1
+drop pockets.b2
+drop pockets.s2
+drop emblem.b1
+drop strap.f4
+drop strap.f3
+drop strap.s2
+drop strap.s4
+drop strap.b2
+drop strap.b3

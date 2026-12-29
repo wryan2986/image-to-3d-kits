@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# ./map NAME   colours every item of parts.txt in one flat colour, in all three views, then measures them. About 90 seconds. REDO=side ./map NAME draws one view again. A map is drawn again by itself when the names or words in parts.txt change; changing only the kind (round, solid ...) keeps it ONLY=cape,bodice REDO=front ./map NAME draws the front again and takes over only the border between these items (second map: MAP=2).
+here="$(cd "$(dirname "$0")" && pwd)"; . "$here/lib/env.sh"; n="$1"; d="$here/work/$n"; [[ -f "$d/large/front.png" ]] || { echo "STOP: run ./redraw $n first"; exit 1; }; [[ -f "$d/parts.txt" ]] || { echo "STOP: write work/$n/parts.txt first"; exit 1; }
+mkdir -p "$d/map"; K=$(grep -c '^---' "$d/parts.txt"); K=$((K+1))
+for k in $(seq 1 $K); do "$here/kit" prompt "$n" $k; for v in front side back; do
+u="$d/map/$v$k.drawn" # the item list this map was drawn from
+[[ -f "$d/map/$v$k.png" && ! -f "$u" && "$KEEP" == 1 ]] && cp "$d/map/prompt$k.txt" "$u"
+p="$(cksum < "$d/large/$v.png")"; c="$d/map/$v$k.picture"; [[ -f "$d/map/$v$k.png" && ! -f "$c" ]] && echo "$p" > "$c" # which picture it was drawn from
+if [[ -n "$ONLY" && -f "$d/map/$v$k.png" ]]; then # only these items may change, all else stays as it was
+[[ "$REDO" == *$v* && "$k" == "${MAP:-1}" ]] || { cp "$d/map/prompt$k.txt" "$u"; echo "$p" > "$c"; continue; }
+cp "$d/map/$v$k.png" "$d/map/$v$k.before.png"; cp "$d/map/prompt$k.txt" "$u"; echo "$p" > "$c"
+( cd "$here/../picturekit" && ./draw.sh "$d/map/$v$k.new.png" "$d/map/prompt$k.txt" "$d/large/$v.png" 2>&1 | tail -1; cd "$here"; "$KIT_BLENDER" -b --factory-startup --python lib/mapmix.py -- "$d/map/$v$k.before.png" "$d/map/$v$k.new.png" "$d/map/$v$k.png" "$d/map/prompt$k.txt" "$d/parts.txt" "$k" "$ONLY" 2>&1 | grep '>>' | cut -c4- ) & continue; fi
+[[ -f "$d/map/$v$k.png" && "$REDO" != *$v* && "$(cat "$c")" == "$p" ]] && cmp -s <(sort "$d/map/prompt$k.txt") <(sort "$u") && continue
+[[ -f "$d/map/$v$k.png" ]] && echo "$v map $k: drawn again, the list of items or the picture changed (or REDO)"; cp "$d/map/prompt$k.txt" "$u"; echo "$p" > "$c"
+(cd "$here/../picturekit" && ./draw.sh "$d/map/$v$k.png" "$d/map/prompt$k.txt" "$d/large/$v.png" 2>&1 | tail -1) &
+done; done; wait; "$here/kit" parts "$n"

@@ -1,0 +1,10 @@
+face | skin | anime | all bare skin of the face with its nose and mouth: forehead, cheeks, nose, mouth, chin and jaw, without the ears, the eyes, the black eyelashes, the eyebrows and the neck
+neck | skin | round on face | the bare neck below the jaw and behind it
+eyes | eye | animeeyes on face | the two eyes: the white and the purple iris with its pupil and highlights, between the eyelashes
+lashes | plain | lashes on face | the thick black upper eyelash line of each eye with its pointed outer wing
+brows | plain | animebrows on face | the two thin eyebrows
+ears | skin | animeears on face | the two ears
+hair | hair | animehair on face | the hair on the skull with its fringe, side locks and the thin curved lock on top, without the ponytail
+ponytail | hair | away locks on hair | the ponytail that hangs down behind: all hair behind the ribbon
+leaves | cloth | away ornament on hair | the golden leaf ornament
+ribbon | cloth | away ribbon on ponytail | the dark blue ribbon with both hanging ends and their golden tips

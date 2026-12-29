@@ -192,7 +192,7 @@ def prompts(a):
 def run(n,k,prompt,att):
     t=f'{D(n)}/work-{k}.txt';open(t,'w').write(prompt);out=f'{D(n)}/work-{k}.png'
     if os.path.exists(out): os.remove(out)
-    r=subprocess.run([HERE+'/draw.sh',out,t,*att],capture_output=True,text=True);os.remove(t);return k,os.path.exists(out),out,r.stdout.strip().split('\n')[0]
+    r=subprocess.run(['bash',HERE+'/draw.sh',out,t,*att],capture_output=True,text=True);os.remove(t);return k,os.path.exists(out),out,r.stdout.strip().split('\n')[0]
 def allowed(P):
     if P.get('draw_with')!='codex': raise Stop('Drawing through Codex sends the pictures to OpenAI. Only when the user has said yes: "draw_with": "codex" in plan.json. Otherwise give them the prompts')
 def draw(a):

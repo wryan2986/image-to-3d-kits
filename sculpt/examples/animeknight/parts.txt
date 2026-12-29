@@ -1,0 +1,28 @@
+head | skin | away round | face, ears and neck: all bare skin above the collar, with the eyes
+hair | hair | away on head | the hair on the skull with its fringe and side locks, without the ponytail
+ponytail | hair | locks on hair | the long ponytail behind the head: all its locks down to their tips, without the ribbon
+leaves | cloth | ornament on hair | the golden leaf ornament in the hair
+ribbon | cloth | hang .012 on ponytail | the dark blue hair ribbon with both hanging ends and their golden tips
+coat | cloth | round | everything on the trunk between the neck and the red sash: white coat front and back, blue lapels, white shirt and dark bodice, without the collars and the sleeves
+collar | cloth | open .014 on coat | the wide flared outer collar round the neck with its golden rim
+sleeves | cloth | round | both white sleeves from the shoulder to the cuffs with their ornaments
+cuffs | cloth | raised .016 on sleeves | both wide dark blue cuffs with golden rim and buttons
+gloves | cloth | hand | both white gloves and the bit of wrist above them
+skirt | cloth | open | the long open skirt of the white coat below the red sash with its golden rims and blue corners, only its outer side
+lining | cloth | lining on skirt | the dark blue inner side of the coat skirt, seen behind the legs
+trousers | cloth | legs | dark trousers from the waist to the knee and the points of the vest below the sash, without the thigh strap
+strap | leather | raised .012 on trousers | the brown strap with its buckle round one thigh
+sash | cloth | raised .02 on coat | the red sash wound round the waist with its knot, without the hanging end
+sash end | cloth | hang .02 on skirt | the hanging end of the red sash with its golden ornament and fringe
+belt | leather | raised .014 on sash,coat | the brown belt round the waist, without its buckle
+buckle | metal | plate .012 on belt | the golden belt buckle at the waist
+tassel | cloth | solid on trousers | the golden tassel with its cord
+boots | leather | round | both tall dark boots from the knee down to the ankle and foot, also in the side view, with their golden trim and straps, without the soles and heels
+soles | leather | round | the thin soles and the high heels of the boots
+drop trousers.s2
+drop trousers.s3
+drop trousers.s4
+drop coat.b2
+drop coat.b3
+drop boots.b3
+drop boots.b4

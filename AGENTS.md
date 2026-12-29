@@ -1,6 +1,6 @@
 # For the agent: start here
 
-The user gives you one picture (or a description) and wants 3D assets for a game. You need no 3D knowledge and write no 3D code: you read pictures, write down numbers, look at the result and correct it. A small, cheap model is enough for all of it.
+The user gives you one picture (or a description) and wants 3D assets for a game. You need no 3D knowledge and write no 3D code: you read pictures, write down numbers, look at the result and correct it. A small, cheap model is enough for most kits; `sculpt/` is made for a strong one (Opus).
 
 ## 1. What is it?
 
@@ -9,10 +9,12 @@ Look at the picture and pick the kit. Read its guide completely before you begin
 | In the picture | Folder | Guide |
 |---|---|---|
 | a whole place with several things in it | `scene/` | `INSTRUCTIONS.md` |
-| an animal, monster, robot, or a character whose clothes are painted on (cartoon, clay, blocks) | `creatures/` | `PICTURES.md`, and `INSTRUCTIONS.md` for movements |
+| an animal, monster, robot, or a very simple character whose clothes are only painted on | `creatures/` | `PICTURES.md`, and `INSTRUCTIONS.md` for movements |
 | a puppet or plush toy of cloth, wool and separate clothes | `figures/easy/` | `INSTRUCTIONS.md` |
 | a building, vehicle, prop, plant | `environment/easy/` | `scene/PIECES.md` for a single thing, `INSTRUCTIONS.md` for a building at full quality |
-| a realistic person | `heroes/easy/` | needs body files that are not in this repo; say so to the user |
+| **a person or figure with clothes, armour or gear of its own, in any style** (soldier, knight, wizard, realistic, painted, anime, toy, statue) | `sculpt/` | `FAST.md` for a strong model (Opus), with `STYLES.md`; look things up in `SCULPT.md`. Movements and game file: `MOVE.md` |
+
+On Windows only `sculpt/` and `picturekit/draw.sh` are prepared: read `sculpt/WINDOWS.md` first.
 
 If you are unsure, ask the user one question.
 

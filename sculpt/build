@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# ./build NAME [--fine] [--body] ["VIEW ACROSS UP SIZE" ...]   quick look; --fine: the finished model, slower. --body: without its head, quicker.   parts.txt and maps -> finished figure and comparison: work/NAME/see.jpg
+here="$(cd "$(dirname "$0")" && pwd)"; . "$here/lib/env.sh"; cd "$here"; r=(); for a in "$@"; do if [[ "$a" = --fine ]]; then export KIT_FINE=1; elif [[ "$a" = --body ]]; then export KIT_BODY=1; else r+=("$a"); fi; done; set -- "${r[@]}"
+n="$1"; [[ -n "$n" ]] || { echo 'Use it like this: ./build NAME   or   ./build NAME "front 0 1.45 .8"'; exit 1; }; shift
+w="work/$n"; [[ -f "$w/map/front1.png" ]] || { echo "FAILED: there are no maps yet, run ./map $n first"; exit 1; }
+[[ $# = 0 ]] && { [[ "$n" = *_head ]] && set -- "front 0 1 2" "side 0 1 2" || set -- "front 0 1.6 .8" "side 0 1.6 .8" "front 0 1.0 .8"; }
+[[ -n "$KIT_LIST" ]] || rm -f "$w/see.jpg"
+hd="work/${n}_head"; if [[ -z "$KIT_BODY" && "$n" != *_head && -f "$hd/parts.txt" && -f "$hd/map/front1.png" ]]; then # a head that is older than its list, its map or the kit is made again first
+  old=""; [[ -f "$hd/figure.json" ]] || old=1; for f in "$hd/parts.txt" "$hd/map/front1.png" lib/*.py; do [[ "$f" -nt "$hd/figure.json" ]] && old=1; done
+  if [[ -n "$old" ]]; then echo "the head is older than its list, its map or the kit: it is measured again first (its own see.jpg stays as it was)"; KIT_LIST=1 "$here/build" "${n}_head" || exit 1; fi
+fi
+./kit parts "$n" | grep "STOP\|WRONG\|Error"
+bad=$(./kit draft "$n" --again | grep "STOP\|Error"); [[ -n "$bad" ]] && { echo "$bad"; echo "FAILED: no new model was made, because of the line above. Mend that first"; exit 1; }
+[[ -n "$KIT_LIST" ]] && { "$KIT_PYTHON" "$w/make.py"; exit $?; } # only the list of pieces: the body builds the head itself
+"$KIT_PYTHON" "$w/make.py" && ./kit see "$n" "$@" 2>&1 | grep -v "^ *File\|\^\^" | cut -c1-260 > "$w/log.txt"; grep "WRONG\|DOUBLE\|STOP\|outline" "$w/log.txt"
+grep -q "WRONG:" "$w/log.txt" && { echo "NOT READY: pieces are missing from the model, because of the lines above that say WRONG. Mend those first"; exit 1; }
+[[ -f "$w/see.jpg" ]] && echo "READY: look at work/$n/see.jpg" || { echo "FAILED, the last lines were:"; tail -4 "$w/log.txt"; exit 1; }

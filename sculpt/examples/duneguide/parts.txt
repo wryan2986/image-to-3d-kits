@@ -1,0 +1,36 @@
+head    | skin    | away round                    | face, ears and neck: all bare skin above the collar
+hair    | hair    | away mass .1 on head          | the black hair below the turban, with sideburns, moustache and beard
+turban  | cloth   | away round 6                  | the blue wound turban on the head, without the blue scarf on the shoulder
+vest    | cloth   | round coat | the upper part of the yellow sleeveless coat, above the red sash, with shoulders and standing collar
+shirt   | cotton  | paint on vest | cream shirt on the chest between the coat edges, with its collar, without the sleeves
+chest   | skin    | paint on vest | the bare skin of the chest in the V of the open shirt, below the neck
+sleeves | cotton  | round                         | both cream shirt sleeves from shoulder to elbow, without the rolled cuffs
+cuffs   | cotton  | trim .022 on sleeves          | the rolled up cuff at the lower end of each cream sleeve
+arms    | skin    | round                         | bare forearms between the rolled cuffs and the bracers
+hands   | skin    | human hand                    | both bare hands below the bracers
+bracers | leather | raised .014 on arms           | brown leather bracers round the forearms
+trousers| cloth   | legs                          | dark purple baggy trousers down to the boots
+boots   | leather | round                         | brown boots with their dark wrapped shafts, without the light crossed straps and without the soles
+skirt   | cloth   | open                          | the lower part of the yellow coat: everything yellow beside and below the red sash, the outer side
+lining  | cloth   | lining on skirt               | the inner side of the yellow coat, seen between and behind the trouser legs
+sash    | cloth   | raised .018 drape on vest | the red sash wound round the waist, without its hanging end
+sashend | cloth   | hang .02 on trousers,skirt,sash | the long red cloth end that hangs down from the sash in front of the trousers
+scarf   | cloth   | raised .035 drape on vest,sleeves | the blue scarf lying over one shoulder and hanging down in front and behind, not the turban
+strap   | leather | raised .014 strap on vest,sash | the long brown leather strap that runs across chest and back down to the lantern
+buckle  | metal   | plate .012 on strap           | the square brass buckle frame on the strap
+lantern | metal   | turned                        | the brass lantern with its lit window, its top and the ring it hangs from
+wraps   | leather | raised .012 on boots          | the light brown straps wound crosswise round the boot shafts and over the foot
+fix side -0.174 0.662 trousers
+fix side -0.145 1.25 lantern
+fix back 0.123 1.215 lantern
+drop lantern.b1
+drop buckle.b1
+---
+rest    | plain   | solid                         | everything that is not one of the other items
+soles   | leather | solid on boots                | the flat soles and heels at the very bottom of the boots
+rivets  | metal   | studs .006 on bracers         | the small round brass rivets on the brown bracers
+glass   | gloss   | flat .003 on lantern          | the glowing yellow window panes of the lantern
+drop rest.f1
+drop rest.s1
+drop rest.b1
+drop glass.b1

@@ -72,9 +72,9 @@ def new(a):
         us=(k0['side'][1]-k0['side'][0])/sh(src_,1)[1];y0=k0['side'][0]+b1[2]*us-r1[3]*k;zz=k0['side'][3]-b1[0]*us+r1[2]*k;put(s,'side',y0,zz,*sh(s,1)[1::-1],k)
         f=box[s]['front'];hb,wb=sh(s,2)[:2];o=V[s];dz=(o[2][2]-o[0][2])*k;cx=(f[0]+f[1])/2;box[s]['back']=[cx+wb*k/2,cx-wb*k/2,z1-dz-hb*k,z1-dz]
     G=np.geomspace
-    for s,lo,hi in(('dressed',.6,1.3),('head',1.3,3.2)):
+    for s,lo,hi in(('dressed',.6,2.2),('head',1.1,8.)):
         if s not in V: continue
-        r,b=face(B,V[s],0,G(lo,hi,22));dt=V[s][1][2]-V[s][0][2];r1,b1=face(B,V[s],1,G(r[1]*.97,r[1]*1.03,5),row=lambda q:r[2]-dt);place(s,r,b,r1,b1);fits[s]=min(r[0],r1[0])
+        r,b=face(B,V[s],0,G(lo,hi,22 if hi<2 else 34));dt=V[s][1][2]-V[s][0][2];r1,b1=face(B,V[s],1,G(r[1]*.97,r[1]*1.03,5),row=lambda q:r[2]-dt);place(s,r,b,r1,b1);fits[s]=min(r[0],r1[0])
         if s=='dressed': # clothes and hair hide the trunk, so the middle of the head decides front and back
             def mid(k):
                 m=V[k][1][0][...,3]>.5;q=box[k]['side'];c=np.where(m[:int(len(m)*.3)].any(0))[0];return q[0]+(c.min()+c.max()+1)/2/m.shape[1]*(q[1]-q[0])

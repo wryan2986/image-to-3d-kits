@@ -1,0 +1,6 @@
+# scripts keep their line ends on Windows too, else bash cannot read them
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.npz binary
+*.glb binary

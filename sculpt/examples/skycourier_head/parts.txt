@@ -1,0 +1,17 @@
+face | skin | round 6 | skin of the face: forehead, cheeks, chin and jaw, without nose, lips, eyes, brows and neck
+neck | skin | grown round on face | the bare neck below the jaw
+nose | skin | grown solid on face | the whole nose with its nostrils
+teeth | gloss | flat .008 front on face | the white upper teeth and the dark inside of the open mouth
+lips | skin | grown paint on face | both lips
+eyes | eye | lidded on face | the two eyeballs: only the white and the iris between the eyelids
+brows | hair | raised .01 front on face | the two eyebrows
+hair | hair | strands .1 on face | all the red hair: fringe, side curls and the curls at the nape
+cap | leather | round 6 | the brown leather dome of the flying cap on top of the head, without ear flaps, band and goggles
+flaps | leather | solid on cap | the two brown leather ear flaps hanging from the cap, with their long chin tabs
+fleece | felt | solid on flaps | the white fleece lining at the edge of the ear flaps
+band | leather | raised .015 on cap | the brown leather band of the goggles that runs round the cap
+bandbuckles | metal | plate .015 on band | the brass buckles on the band: beside the goggles and at the back of the head
+frames | metal | paint on cap | the two round brass rims of the goggles with the bridge between them
+lenses | gloss | paint on cap | the two dark round glass lenses inside the brass rims
+tabbuttons | metal | paint on flaps | the small brass studs on the ear flaps
+fix side -0.595 1.080 eyes

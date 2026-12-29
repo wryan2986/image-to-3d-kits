@@ -8,7 +8,7 @@ from mathutils.bvhtree import BVHTree
 A=sys.argv[sys.argv.index('--')+1:]
 def say(*a): print('>>',*a,flush=True)
 class Stop(Exception): pass
-FONT='/System/Library/Fonts/Menlo.ttc'
+FONT=next((q for q in('/System/Library/Fonts/Menlo.ttc','C:/Windows/Fonts/consola.ttf','/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf') if os.path.exists(q)),'Courier')
 AX=dict(front=('x','z'),side=('y','z'),back=('x','z'),top=('x','y'),left=('y','z'));VIEWS=['front','side','back','top']
 def load(p):
     i=bpy.data.images.load(os.path.abspath(p),check_existing=False);w,h=i.size

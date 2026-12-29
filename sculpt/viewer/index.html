@@ -1,0 +1,44 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Figures</title>
+<style>
+body{margin:0;background:#8f9196;color:#1d1d1f;font:15px system-ui;overflow:hidden}canvas{display:block}
+#who{position:fixed;left:14px;top:14px;display:flex;gap:8px;flex-wrap:wrap}#facts{position:fixed;right:16px;top:16px;font-size:13px;text-align:right;opacity:.75}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:12px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(#0000,#0003)}
+.row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;font-size:13px}.row b{font-weight:600;min-width:48px;text-align:right;margin-right:4px}
+button{font:inherit;color:#1d1d1f;background:#fffa;border:1px solid #0002;border-radius:8px;padding:6px 12px;cursor:pointer}button.on{background:#1d1d1f;color:#fff}
+#msg{position:fixed;top:48%;width:100%;text-align:center;pointer-events:none;font-size:18px}
+</style><div id=who></div><div id=facts></div><div id=msg>Loading…</div>
+<div id=bar><div class=row id=poses></div><div class=row id=moves></div><div class=row id=styles></div>
+<div class=row id=tools><button id=turn>Turntable</button><button id=front>Front</button><button id=quarter>Quarter</button><button id=side>Side</button><button id=back>Back</button><button id=pause>Pause</button><button id=step>Next frame</button><label>Speed <input id=rate type=range min=.1 max=1.5 step=.05 value=1></label><button id=bones>Bones</button><button id=size>Full detail</button></div></div>
+<script type=importmap>{"imports":{"three":"./three/three.module.js"}}</script>
+<script type=module>
+import * as T from 'three';import{OrbitControls}from'./three/controls/OrbitControls.js';import{GLTFLoader}from'./three/loaders/GLTFLoader.js';import{RoomEnvironment}from'./three/environments/RoomEnvironment.js';
+const $=i=>document.getElementById(i),r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.toneMapping=T.NoToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;document.body.prepend(r.domElement); // no film look: the colours stay those of the pictures
+const s=new T.Scene();s.background=new T.Color('#9a9ca1');s.environment=new T.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;s.environmentIntensity=.38;
+const cam=new T.PerspectiveCamera(26,1,.05,200),ctl=new OrbitControls(cam,r.domElement);ctl.enableDamping=true;ctl.autoRotateSpeed=3;
+const sun=new T.DirectionalLight('#fff',1.9),rim=new T.DirectionalLight('#fff',.9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;sun.shadow.normalBias=.012;s.add(sun,sun.target,rim,new T.HemisphereLight('#fff','#9a9ca1',.9));
+const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,256,256);g.strokeStyle='#e6e6e6';g.lineWidth=3;g.strokeRect(0,0,256,256);const tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=8;
+const floor=new T.Mesh(new T.CircleGeometry(14,64),new T.MeshStandardMaterial({color:'#9c9ea3',map:tex,roughness:1,transparent:true}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;tex.repeat.setScalar(56);s.add(floor);s.fog=new T.Fog('#9a9ca1',9,15);
+let rate=1,still=false,mix,cur,name='picture',acts={},info,model,skel,kind='light',speed=0;const clock=new T.Clock(),V=Date.now();
+function fit(){r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',fit);fit();
+const mark=()=>{for(const b of document.querySelectorAll('[data-n]'))b.className=b.dataset.n===name?'on':''};
+function play(n,fade=.25){name=n;const a=acts[n];if(a){a.reset();const i=info.clips.find(x=>x.name===n);a.setLoop(T.LoopRepeat);a.enabled=true;a.setEffectiveWeight(1);a.play();if(cur&&cur!==a&&fade)a.crossFadeFrom(cur,fade,false);else if(cur&&cur!==a)cur.stop();cur=a;speed=i?i.speed:0}else{mix&&mix.stopAllAction();model.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.pose()});cur=null;speed=0}mark()}
+function view(az){const d=cam.position.distanceTo(ctl.target),a=az*Math.PI/180;cam.position.set(ctl.target.x+Math.sin(a)*d,ctl.target.y+d*.06,ctl.target.z+Math.cos(a)*d)}
+const row=(id,t,L)=>{$(id).innerHTML=L.length?`<b>${t}</b>`:'';for(const[n,x]of L){const b=document.createElement('button');b.textContent=x;b.dataset.n=n;b.onclick=()=>play(n);$(id).append(b)}};
+async function load(n){
+ window.ready=false;$('msg').textContent='Loading…';info=await(await fetch(`out/${n}/info.json?${V}`)).json();if(!info.files[kind])kind=Object.keys(info.files)[0];const keep=name;
+ new GLTFLoader().load(`out/${n}/${kind}.glb?${V}`,q=>{
+  if(model)s.remove(model,skel);model=q.scene;s.add(model);model.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=o.receiveShadow=true;for(const k of['map','normalMap','roughnessMap','emissiveMap'])if(o.material[k])o.material[k].anisotropy=16}});skel=new T.SkeletonHelper(model);skel.visible=$('bones').className==='on';skel.material.depthTest=false;s.add(skel);
+  mix=new T.AnimationMixer(model);acts={};cur=null;for(const a of q.animations)acts[a.name]=mix.clipAction(a);
+  row('poses','Pose',info.poses.map(p=>[p,p]));row('moves','Move',info.clips.filter(k=>!k.name.includes(':')).map(k=>[k.name,k.name]));row('styles','Walk like',info.clips.filter(k=>k.name.includes(':')).map(k=>[k.name,k.name.split(':')[1]]));
+  const f=info.files[kind];$('facts').innerHTML=`${f.faces.toLocaleString('en')} triangles<br>${f.bones} bones<br>${f.mb} MB`;$('size').className=kind==='full'?'on':'';
+  if(!window.placed){ctl.target.set(0,.72,0);cam.position.set(0,1,7.6);view(28);window.placed=true}
+  sun.position.set(-3,5,4.2);sun.target.position.set(0,.8,0);Object.assign(sun.shadow.camera,{left:-3,right:3,top:3,bottom:-3,near:.1,far:16});sun.shadow.camera.updateProjectionMatrix();rim.position.set(2,3.5,-4);
+  floor.position.y=info.ground||0;$('msg').textContent='';play(acts[keep]?keep:decodeURIComponent(location.hash.slice(1))||'picture',0);window.ready=true},undefined,e=>$('msg').textContent='Could not load: '+e)}
+const go=d=>{mix.update(d);tex.offset.y=(tex.offset.y+speed*d*2)%1}; // the floor runs from the head to the back
+$('rate').oninput=e=>rate=+e.target.value;$('pause').onclick=()=>{still=!still;$('pause').textContent=still?'Play':'Pause'};$('step').onclick=()=>{still=true;$('pause').textContent='Play';go(1/30)};$('turn').onclick=()=>{ctl.autoRotate=!ctl.autoRotate;$('turn').className=ctl.autoRotate?'on':''};$('front').onclick=()=>view(0);$('quarter').onclick=()=>view(35);$('side').onclick=()=>view(90);$('back').onclick=()=>view(180);
+$('bones').onclick=()=>{$('bones').className=$('bones').className?'':'on';skel.visible=!!$('bones').className};$('size').onclick=()=>{kind=kind==='full'?'light':'full';load(who)};
+const list=await(await fetch('out/list.json?'+V)).json(),who=location.search.slice(1)||list[0].name;
+for(const i of list){const b=document.createElement('button');b.textContent=i.title;b.className=i.name===who?'on':'';b.onclick=()=>location.href='?'+i.name;$('who').append(b)}
+load(who);r.setAnimationLoop(()=>{const d=Math.min(clock.getDelta(),.05);if(mix&&!still)go(d*rate);ctl.update();r.render(s,cam)});
+window.view={cam,ctl,s,r,play,go,at:view,get info(){return info},get model(){return model},hold:v=>{still=v},draw(){ctl.update();r.render(s,cam);return r.domElement}};
+</script>

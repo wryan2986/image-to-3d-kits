@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# ./kit <command> <figure> ...   see SCULPT.md
+here="$(cd "$(dirname "$0")" && pwd)"; . "$here/lib/env.sh"; mkdir -p "$here/work/logs"; log="$here/work/logs/$1-$(basename "${2%.*}")-$$.txt"
+"$KIT_BLENDER" -b --factory-startup --python "$here/lib/tool.py" -- "$@" > "$log" 2>&1
+grep -E '^>>' "$log" | sed 's/^>> //'; grep -q '^>>' "$log" || { echo "STOP: Blender did not start:"; tail -5 "$log"; }
+grep -A14 Traceback "$log" | head -30

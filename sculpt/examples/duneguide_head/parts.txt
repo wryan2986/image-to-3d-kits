@@ -1,0 +1,19 @@
+face   | skin  | human man                    | skin of the face: forehead, cheeks, chin and jaw, without nose, lips, ears, eyes and neck
+neck   | skin  | grown round on face          | the bare neck below the jaw and behind it
+nose   | skin  | grown paint on face          | the whole nose with its nostrils
+lips   | skin  | grown paint on face          | both lips
+ears   | skin  | grown paint on face          | the two ears
+eyes   | eye   | eyeballs                     | the two eyeballs: only the white and the iris between the eyelids
+brows  | hair  | grown raised .01 front on face | the two black eyebrows
+beard  | hair  | grown raised .035 on face     | the black moustache, chin beard and sideburns
+hair   | hair  | mass .1 on face,ears         | the black curly hair that shows below the turban at the temples and at the nape
+turban | cloth | round 6                      | the blue wound turban
+earring | metal | ring on face              | the small earrings hanging from the ear lobes
+drop hair.f3
+drop hair.f4
+drop hair.f5
+drop hair.f6
+drop hair.s3
+fix side -0.215 0.999 beard
+fix front -0.45 1.074 beard
+fix front 0.495 1.083 beard

@@ -1,0 +1,20 @@
+head | skin | away round | face, ears and neck: all bare skin above the collar
+hair | hair | away on head | brown wavy hair of the head, without the beard
+beard | hair | away on head | short beard and moustache
+shirt | cloth | round | green shirt: the trunk with its standing collar, without the sleeves
+sleeves | cloth | round | both green sleeves from the shoulder to the elbow where they end
+arms | skin | round | bare forearms between the sleeves and the bracers
+hands | skin | hand | both bare hands and wrists below the bracers, without the rings
+bracers | leather | raised .012 on arms | dark brown leather bracers with their bronze edges
+leaves | metal | flat .008 both on bracers,cuirass | the oak leaf emblems on the chest and on the bracers
+cuirass | metal | raised .03 on shirt | bronze breastplate and back plate, without the crossed bands at the waist
+bands | metal | raised .012 on cuirass | the crossed bronze bands round the waist
+shoulders | metal | solid on sleeves,shirt | the layered bronze shoulder plates
+belt | leather | raised .02 on shirt,skirt | brown belt with its loops
+buckle | metal | plate .015 on belt | round bronze belt buckle
+rings | metal | flat .006 on hands | gold finger rings
+skirt | cloth | round | green pleated skirt without its cream hem
+hem | cloth | raised .008 on skirt | cream border at the bottom of the skirt
+trousers | leather | legs | brown trousers between the skirt and the boots
+boots | leather | round | tall brown boots without the soles
+soles | leather | solid | thin soles and heels of the boots

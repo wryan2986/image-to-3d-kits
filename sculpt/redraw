@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# ./redraw NAME [SHEET] [PICTURE FOLDER]   draws front, side and back of SHEET (dressed) again, large, on plain green, then lines them up. About 90 seconds
+here="$(cd "$(dirname "$0")" && pwd)"; . "$here/lib/env.sh"; n="$1"; s="${2:-dressed}"; src="${3:-$here/../picturekit/subjects/$n/pictures}"; [[ -f "$src/$s.png" ]] || { echo "STOP: $src/$s.png does not exist"; exit 1; }
+d="$here/work/$n/large"; mkdir -p "$d"; c=(); [[ -f "$src/concept.png" ]] && c=("$src/concept.png")
+for v in front side back; do
+[[ -f "$d/$v.png" && "$REDO" != *$v* ]] && continue
+w=$([[ $v = front ]] && echo "the LEFT one, seen from the front" || { [[ $v = side ]] && echo "the MIDDLE one, seen from its left side, so its front points to the LEFT edge" || echo "the RIGHT one, seen from the back"; })
+cat > "$d/$v.txt" <<T
+Picture 1 shows the same subject in several views next to each other. Draw only ONE of them again, larger and sharper: $w. Copy it exactly: same straight-on orthographic view, same pose, same proportions and outline, same colours, same materials, same art style, every item and every detail in its place. The other views in picture 1 show the same subject: nothing may contradict them. ${c:+Picture 2 is the concept picture, only to see the materials better; keep the pose and the view of picture 1.} Change nothing. The whole subject from top to bottom, centred with a small margin. Even light. Background: one plain flat green (#3FA36B), no shadow, no ground, no text, no other views.
+T
+(cd "$here/../picturekit" && ./draw.sh "$d/$v.png" "$d/$v.txt" "$src/$s.png" "${c[@]}" 2>&1 | tail -1) &
+done; wait
+for v in front side back; do [[ -f "$d/$v.png" ]] || { echo "STOP: $v was not drawn, run it again"; exit 1; }; done
+magick "$d/front.png" "$d/side.png" "$d/back.png" -resize x700 +append "$d/all.jpg"; "$here/kit" big "$n" "$d/front.png" "$d/side.png" "$d/back.png"
+echo "look at work/$n/large/all.jpg: do the three views show the same thing? If one is wrong: REDO=side ./redraw $n"

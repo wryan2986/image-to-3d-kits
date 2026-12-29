@@ -17,3 +17,8 @@ heroes/people/
 scene/work/
 scene/viewer/list.local.json
 **/shots_*/
+
+**/.keep/
+sculpt/work/*
+!sculpt/work/.gitkeep
+sculpt/viewer/out/

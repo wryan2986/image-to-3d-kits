@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# ./fit NAME [piece,piece]   moves and reshapes the pieces until they lie on the pictures. Writes figure-fitted.json, figure.json stays as it is
+here="$(cd "$(dirname "$0")" && pwd)"; . "$here/lib/env.sh"
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) echo "STOP: ./fit does not run on Windows. You do not need it: ./build measures the pieces itself"; exit 1;; esac
+b="$(readlink -f "$KIT_BLENDER" 2>/dev/null || echo "$KIT_BLENDER")"; py=""; for p in "$(dirname "$b")"/*/python/bin/python3.*[0-9] "$(dirname "$b")"/../Resources/*/python/bin/python3.*[0-9]; do [[ -x "$p" ]] && { py="$p"; break; }; done
+[[ -n "$py" ]] || { echo "STOP: Blender's own Python was not found"; exit 1; }
+"$py" "$here/lib/fit.py" "$@" 2>&1 | sed 's/^>> //'

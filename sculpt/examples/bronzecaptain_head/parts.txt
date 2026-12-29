@@ -1,0 +1,9 @@
+face | skin | human man | skin of the face: forehead, temples, cheeks and jaw, without the nose, the lips, the ears, the eyes and the neck
+neck | skin | grown paint on face | the bare neck below the jaw and behind it
+nose | skin | grown paint on face | the whole nose with its nostrils, from between the eyebrows down
+lips | skin | grown paint on face | both lips
+eyes | eye | eyeballs | the two eyeballs: only the white and the brown iris between the eyelids
+brows | hair | raised .012 front on face | the two eyebrows
+ears | skin | grown paint on face | the visible parts of the two ears
+beard | hair | raised .025 on face | moustache, beard on the chin and jaw, and the sideburns
+hair | hair | mass .13 on face | all the wavy brown hair of the head
